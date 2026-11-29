@@ -10,11 +10,23 @@ use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PosQrisController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ShippingController;
+use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public ----------
 Route::get('products', [ProductController::class, 'index'])->middleware('throttle:api-products');
 Route::get('products/{product}', [ProductController::class, 'show'])->middleware('throttle:api-products');
+
+// ---------- API v1 (bearer token: no session, no CSRF) ----------
+Route::prefix('v1')->group(function () {
+    Route::post('login', [V1AuthController::class, 'login'])
+        ->middleware('throttle:api-login')
+        ->name('api.v1.login');
+
+    Route::middleware(['auth:sanctum', 'api.active'])->group(function () {
+        Route::post('logout', [V1AuthController::class, 'logout'])->name('api.v1.logout');
+    });
+});
 
 // Midtrans webhook (no CSRF, no login)
 Route::post('midtrans/notification', [MidtransController::class, 'notification'])->middleware('throttle:300,1,midtrans');
