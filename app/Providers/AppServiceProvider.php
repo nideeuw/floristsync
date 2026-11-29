@@ -156,6 +156,11 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) $request->ip())
             ->response($json));
 
+        // API v1 login: 5 per minute per email + IP.
+        RateLimiter::for('api-login', fn (Request $request) => Limit::perMinute(5)
+            ->by($request->string('email')->lower()->toString().'|'.$request->ip())
+            ->response($json));
+
         // POS API: per cashier (polling QRIS status and product search need headroom).
         RateLimiter::for('pos-api', fn (Request $request) => Limit::perMinute(240)
             ->by((string) ($request->user()?->id ?: $request->ip()))

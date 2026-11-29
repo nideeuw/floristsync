@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
     'role_id', 'name', 'email', 'password', 'phone',
@@ -21,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    use HasApiTokens;
     use HasAuditColumns;
 
     /** @use HasFactory<UserFactory> */
@@ -44,6 +46,13 @@ class User extends Authenticatable
     {
         static::creating(function (User $user) {
             $user->role_id ??= Role::where('role_name', Role::MEMBER)->value('id');
+        });
+
+        // Deactivating an account (staff or member) revokes all of its API tokens.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_active') && ! $user->is_active) {
+                $user->tokens()->delete();
+            }
         });
     }
 

@@ -18,6 +18,17 @@ return [
 
     'pos_cancel_window_minutes' => (int) env('POS_CANCEL_WINDOW_MINUTES', 30),
 
+    // API token abilities per role (Sanctum). Keys are the role names from RolesMenusSeeder.
+    // A token gets exactly the abilities of its user's role at login. Guard v1 routes with
+    // "ability:<name>" (any of the listed) or "abilities:<a>,<b>" (all of the listed).
+    'api_abilities' => [
+        'member' => ['catalog:read', 'orders:read', 'orders:create', 'notifications:read'],
+        'admin_order' => ['orders:read', 'orders:update', 'notifications:read'],
+        'admin_inventory' => ['catalog:read', 'catalog:write', 'stock:read', 'stock:write'],
+        'cashier' => ['catalog:read', 'pos:read', 'pos:sell'],
+        'owner' => ['orders:read', 'reports:read', 'staff:read', 'settings:read'],
+    ],
+
     'auto_complete_shipped_days' => (int) env('AUTO_COMPLETE_SHIPPED_DAYS', 3),
 
     // Delivery date rules at checkout. Lead time and cut-off can be changed in store settings.
