@@ -10,6 +10,7 @@ use App\Services\TransactionService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use RuntimeException;
 use Throwable;
@@ -52,8 +53,7 @@ class TrackController extends Controller
 
     public function pay(Request $request, Transaction $transaction, TransactionService $transactions): View|RedirectResponse
     {
-        abort_unless($transaction->user_id === $request->user()?->id, 404);
-        abort_unless($transaction->transaction_type === Transaction::TYPE_ONLINE, 404);
+        Gate::authorize('pay', $transaction);
 
         if ($transaction->status !== Transaction::PENDING_PAYMENT) {
             return redirect()->route('track')->with('error', 'This order is not waiting for payment.');
@@ -89,8 +89,7 @@ class TrackController extends Controller
 
     public function received(Request $request, Transaction $transaction, TransactionService $transactions): RedirectResponse
     {
-        abort_unless($transaction->user_id === $request->user()?->id, 404);
-        abort_unless($transaction->transaction_type === Transaction::TYPE_ONLINE, 404);
+        Gate::authorize('view', $transaction);
 
         try {
             $transactions->confirmReceived($transaction, $request->user());
@@ -106,8 +105,7 @@ class TrackController extends Controller
     /** Sends the invoice email again. At most 3 times a day for each order. */
     public function resendInvoice(Request $request, Transaction $transaction): RedirectResponse
     {
-        abort_unless($transaction->user_id === $request->user()?->id, 404);
-        abort_unless($transaction->transaction_type === Transaction::TYPE_ONLINE, 404);
+        Gate::authorize('invoice', $transaction);
 
         $paid = [Transaction::PROCESSING, Transaction::READY_FOR_PICKUP, Transaction::SHIPPED, Transaction::COMPLETED];
 
@@ -128,10 +126,7 @@ class TrackController extends Controller
 
     public function invoice(Request $request, Transaction $transaction, SettingService $settings): View
     {
-        $user = $request->user();
-
-        abort_unless($transaction->user_id === $user?->id, 404);
-        abort_unless($transaction->transaction_type === Transaction::TYPE_ONLINE, 404);
+        Gate::authorize('invoice', $transaction);
 
         $transaction->loadMissing('details.product', 'payment', 'user');
 

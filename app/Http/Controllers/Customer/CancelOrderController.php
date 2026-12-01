@@ -8,6 +8,7 @@ use App\Services\OrderCancellationService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 class CancelOrderController extends Controller
@@ -16,7 +17,7 @@ class CancelOrderController extends Controller
 
     public function store(Request $request, Transaction $transaction): RedirectResponse
     {
-        abort_unless((int) $transaction->user_id === (int) $request->user()->id, 404);
+        Gate::authorize('cancel', $transaction);
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:255'],

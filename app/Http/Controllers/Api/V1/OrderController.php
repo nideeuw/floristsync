@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Services\TransactionHistoryService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -43,7 +44,8 @@ class OrderController extends Controller
     {
         $transaction = $this->find($order);
 
-        abort_if($transaction === null || $transaction->user_id !== $request->user()->id, 404);
+        abort_if($transaction === null, 404, 'Not Found');
+        Gate::authorize('view', $transaction);
 
         return new OrderResource($transaction->load('details.product:id,product_name', 'payment'));
     }
