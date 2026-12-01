@@ -17,6 +17,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Database\Schema\Blueprint;
@@ -44,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+
         Connection::resolverFor('sqlite', function ($connection, $database, $prefix, $config) {
             $conn = new SQLiteConnection($connection, $database, $prefix, $config);
             $conn->setQueryGrammar(new class($conn) extends SQLiteGrammar

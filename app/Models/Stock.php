@@ -28,7 +28,14 @@ class Stock extends Model
         self::REASON_OTHER => 'Other',
     ];
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'product_id',
+        'quantity_change',
+        'change_type',
+        'reason',
+        'notes',
+        'date',
+    ];
 
     protected $casts = ['is_active' => 'boolean', 'date' => 'datetime'];
 

@@ -12,7 +12,22 @@ class Payment extends Model
 {
     use HasAuditColumns, HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'transaction_id',
+        'midtrans_order_id',
+        'payment_method',
+        'snap_token',
+        'payment_status',
+        'payment_proof',
+        'amount',
+        'payment_date',
+        'refund_status',
+        'refund_amount',
+        'refunded_at',
+        'refund_key',
+        'created_on',
+        'modified_on',
+    ];
     protected $casts = ['is_active' => 'boolean', 'payment_date' => 'datetime', 'refunded_at' => 'datetime'];
 
     public function transaction(): BelongsTo

@@ -19,7 +19,10 @@ class Role extends Model
     public const ADMIN_PANEL_ROLES = [self::ADMIN_ORDER, self::ADMIN_INVENTORY, self::OWNER];
     public const POS_ROLES = [self::CASHIER];
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'role_name',
+        'description',
+    ];
     protected $casts   = ['is_active' => 'boolean'];
 
     public function users(): HasMany

@@ -12,7 +12,16 @@ class AuditLog extends Model
 {
     use HasAuditColumns;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'user_id',
+        'source',
+        'action',
+        'entity',
+        'entity_id',
+        'old_values',
+        'new_values',
+        'ip',
+    ];
 
     protected $casts = [
         'is_active' => 'boolean',

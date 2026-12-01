@@ -29,7 +29,16 @@ class Product extends Model
     public const STATUS_AVAILABLE   = 'available';
     public const STATUS_UNAVAILABLE = 'unavailable';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'category_id',
+        'product_name',
+        'description',
+        'price',
+        'weight_gram',
+        'image',
+        'status',
+        'is_active',
+    ];
     protected $casts = ['is_active' => 'boolean'];
 
     public function category(): BelongsTo

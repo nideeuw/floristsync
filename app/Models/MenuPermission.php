@@ -10,7 +10,17 @@ class MenuPermission extends Model
 {
     use HasAuditColumns;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'menu_id',
+        'role_id',
+        'is_view',
+        'is_add',
+        'is_edit',
+        'is_delete',
+        'is_approve',
+        'is_publish',
+        'is_active',
+    ];
     protected $casts   = [
         'is_view'    => 'boolean',
         'is_add'     => 'boolean',

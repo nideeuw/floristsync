@@ -13,7 +13,12 @@ class CartItem extends Model
 
     protected $table = 'cart_items';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'user_id',
+        'product_id',
+        'qty',
+        'is_active',
+    ];
 
     protected $casts = [
         'user_id' => 'integer',

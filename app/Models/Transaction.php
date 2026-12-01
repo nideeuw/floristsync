@@ -41,7 +41,35 @@ class Transaction extends Model
 
     public const PAYMENT_WINDOW_MINUTES = 60;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'user_id',
+        'cashier_id',
+        'shift_id',
+        'transaction_type',
+        'status',
+        'shipping_address',
+        'destination_id',
+        'shipping_origin_id',
+        'shipping_phone',
+        'courier',
+        'shipping_cost',
+        'shipping_service',
+        'tracking_number',
+        'shipped_at',
+        'notes',
+        'delivery_date',
+        'delivery_slot',
+        'card_message',
+        'total',
+        'cancel_reason',
+        'refund_method',
+        'cancelled_by',
+        'cancelled_at',
+        'cancel_request_status',
+        'cancel_requested_at',
+        'created_on',
+        'modified_on',
+    ];
 
     protected $casts = [
         'is_active' => 'boolean',

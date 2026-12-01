@@ -11,7 +11,12 @@ class PaymentAttempt extends Model
 {
     use HasAuditColumns;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'payment_id',
+        'midtrans_order_id',
+        'method',
+        'status',
+    ];
 
     protected $casts = ['is_active' => 'boolean'];
 

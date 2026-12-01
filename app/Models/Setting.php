@@ -9,6 +9,10 @@ class Setting extends Model
 {
     use HasAuditColumns;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'setting_key',
+        'setting_value',
+        'is_active',
+    ];
     protected $casts = ['is_active' => 'boolean'];
 }

@@ -11,7 +11,13 @@ class TransactionDetail extends Model
 {
     use HasAuditColumns, HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'transaction_id',
+        'product_id',
+        'qty',
+        'unit_price',
+        'subtotal',
+    ];
     protected $casts = ['is_active' => 'boolean'];
 
     public function transaction(): BelongsTo

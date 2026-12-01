@@ -11,7 +11,16 @@ class Shift extends Model
 {
     use HasAuditColumns;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'cashier_id',
+        'opened_at',
+        'closed_at',
+        'opening_cash',
+        'closing_cash_counted',
+        'cash_difference',
+        'created_by',
+        'modified_by',
+    ];
 
     protected $casts = [
         'opened_at' => 'datetime',

@@ -11,7 +11,16 @@ class AppNotification extends Model
     use HasAuditColumns;
 
     protected $table = 'notifications';
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'user_id',
+        'title',
+        'message',
+        'type',
+        'link',
+        'is_read',
+        'modified_by',
+        'modified_on',
+    ];
     protected $casts = ['is_active' => 'boolean', 'is_read' => 'boolean'];
 
     public function user(): BelongsTo
