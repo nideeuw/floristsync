@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Events\OrderPaid;
-use App\Http\Middleware\PreventBackHistory;
 use App\Jobs\SendInvoiceMail;
 use App\Mail\Transport\GmailScriptTransport;
 use App\Models\Role;
@@ -63,9 +62,6 @@ class AppServiceProvider extends ServiceProvider
 
             return $conn;
         });
-
-        $this->app->make('router')->aliasMiddleware('prevent-back', PreventBackHistory::class);
-        $this->app->make('router')->aliasMiddleware('no-cache', PreventBackHistory::class);
 
         $this->configureRateLimiters();
 

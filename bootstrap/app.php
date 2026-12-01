@@ -26,9 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'menu.perm' => MenuPermissionMiddleware::class,
-            'active' => EnsureUserIsActive::class,
-            'is_active' => EnsureUserIsActive::class,
-            'throttle.login' => ThrottleLoginRequests::class,
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
             'api.active' => EnsureApiUserIsActive::class,

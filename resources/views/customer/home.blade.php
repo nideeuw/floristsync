@@ -16,7 +16,7 @@ $steps = [
 ];
 @endphp
 
-<x-public-layout>
+<x-public-layout description="Hand-arranged bouquets, flower boxes and standing flowers, ready for pickup in store or delivery to your door.">
     {{-- Hero --}}
     <section class="mx-auto max-w-7xl px-4 pt-2 md:pt-4">
         <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-blush/80 via-cream to-petal/40">
@@ -73,7 +73,10 @@ $steps = [
                             </defs>
                         </svg>
                         <div class="absolute inset-x-[5%] bottom-0 top-[6%] rounded-t-full bg-gradient-to-b from-sage/20 to-sage/60"></div>
-                        <img src="{{ asset('images/flowerbouquet.png') }}" alt="Fresh flower basket from FloristSync" class="relative h-full w-full object-contain drop-shadow-xl" loading="eager">
+                        <picture>
+                            <source srcset="{{ asset('images/flowerbouquet.webp') }}" type="image/webp">
+                            <img src="{{ asset('images/flowerbouquet.png') }}" width="500" height="500" alt="Fresh flower basket from FloristSync" class="relative h-full w-full object-contain drop-shadow-xl" loading="eager" fetchpriority="high" decoding="async">
+                        </picture>
                     </div>
 
                     <div class="animate-float absolute -left-2 top-10 flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-xl backdrop-blur sm:-left-8">
