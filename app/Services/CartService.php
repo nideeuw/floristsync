@@ -13,19 +13,9 @@ class CartService
 {
     private const KEY = 'cart'; // session: [product_id => qty]
 
-    private ?int $explicitUserId = null;
-
-    public function forUser(?User $user): self
-    {
-        $clone = clone $this;
-        $clone->explicitUserId = $user?->id;
-
-        return $clone;
-    }
-
     protected function userId(): ?int
     {
-        return $this->explicitUserId ?? Auth::id();
+        return Auth::id();
     }
 
     /** @return array<int,int> */
@@ -108,11 +98,6 @@ class CartService
         $this->removeMany([$product->id]);
     }
 
-    public function removeById(int $productId): void
-    {
-        $this->removeMany([$productId]);
-    }
-
     public function removeMany(array $productIds): void
     {
         $productIds = array_map('intval', $productIds);
@@ -181,28 +166,6 @@ class CartService
             })
             ->filter(fn ($line) => $line->qty > 0)
             ->values();
-    }
-
-    /**
-     * Merge the guest session cart into a member's database cart, then clear the session cart.
-     */
-    public function mergeSessionCart(?User $user = null): void
-    {
-        $user ??= Auth::user();
-
-        if (! $user) {
-            return;
-        }
-
-        $sessionCart = session(self::KEY, []);
-
-        if (empty($sessionCart)) {
-            return;
-        }
-
-        $this->mergeGuestCart($sessionCart, $user);
-
-        session()->forget(self::KEY);
     }
 
     /**

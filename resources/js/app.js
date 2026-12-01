@@ -1,16 +1,25 @@
 import Alpine from 'alpinejs';
-import Chart from 'chart.js/auto';
-import pos from './pos';
-import locationPicker from './location-picker';
 import './motion';
 
 window.Alpine = Alpine;
-window.Chart = Chart;
 
-Alpine.data('pos', pos);
-Alpine.data('locationPicker', locationPicker);
+// Heavy components are fetched only on pages whose markup uses them,
+// and registered before Alpine starts so x-data can find them.
+const lazyComponents = [
+    { name: 'pos', selector: '[x-data="pos"]', load: () => import('./pos') },
+    { name: 'locationPicker', selector: '[x-data^="locationPicker("]', load: () => import('./location-picker') },
+];
 
-Alpine.start();
+const registerLazyComponents = async () => {
+    const needed = lazyComponents.filter(({ selector }) => document.querySelector(selector));
+    const modules = await Promise.all(needed.map(({ load }) => load()));
+
+    needed.forEach(({ name }, index) => Alpine.data(name, modules[index].default));
+};
+
+registerLazyComponents()
+    .catch((error) => console.error('Could not load a page component.', error))
+    .finally(() => Alpine.start());
 
 const initReveal = () => {
     const items = document.querySelectorAll('[data-reveal]');

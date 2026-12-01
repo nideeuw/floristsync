@@ -14,6 +14,7 @@
     </div>
 
     <div class="mt-6">
+        @vite('resources/js/charts.js')
         @include('admin.partials.charts', ['days' => $days])
     </div>
 

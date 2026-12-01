@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'description' => null])
 
 @php
 $cartCount = app(\App\Services\CartService::class)->count();
@@ -20,7 +20,7 @@ $navLinks = [
 ];
 @endphp
 
-<x-layouts.base :title="$title" class="flex min-h-screen flex-col bg-paper text-ink">
+<x-layouts.base :title="$title" :description="$description" class="flex min-h-screen flex-col bg-paper text-ink">
 
     {{-- Header --}}
     <header x-data="{ mobileOpen: false, accountOpen: false, scrolled: false }"
