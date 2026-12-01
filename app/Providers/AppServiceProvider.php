@@ -12,6 +12,7 @@ use App\Observers\TransactionObserver;
 use App\Services\AuditService;
 use App\Support\PasswordMessages;
 use App\View\Composers\MenuComposer;
+use App\View\Composers\PublicLayoutComposer;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -134,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
             'components.pos-layout',
             'components.public-layout',
         ], MenuComposer::class);
+
+        View::composer('components.public-layout', PublicLayoutComposer::class);
 
         $translator = $this->app->make('translator');
         $translator->get('validation.password.letters');

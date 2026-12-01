@@ -30,7 +30,7 @@ $panel = $dark
     </style>
 
     <div class="pointer-events-none absolute -bottom-28 -right-24 w-[28rem] rotate-12 select-none {{ $dark ? 'opacity-[0.06]' : 'opacity-20' }}">
-        <img src="{{ asset('images/logo.png') }}" alt="" class="fsq-mark w-full">
+        <img src="{{ asset('images/logo.png') }}" width="212" height="202" alt="" class="fsq-mark w-full">
     </div>
 
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -103,7 +103,7 @@ $panel = $dark
     </style>
 
     @if (file_exists(public_path('images/login.jpg')))
-    <img src="{{ asset('images/login.jpg') }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+    <img src="{{ asset('images/login.jpg') }}" width="1200" height="1600" alt="" class="absolute inset-0 h-full w-full object-cover">
     @else
     <div class="absolute inset-0 bg-gradient-to-br from-[#2b3426] via-ink to-moss/60"></div>
     <div class="pointer-events-none absolute -right-20 top-16 w-[26rem] rotate-12">

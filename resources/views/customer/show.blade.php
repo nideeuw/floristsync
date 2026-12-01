@@ -20,7 +20,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
             {{-- Image --}}
             <div class="relative">
                 <div class="overflow-hidden rounded-[2.5rem] bg-cream shadow-sm ring-1 ring-blush/60">
-                    <x-product-image :product="$product" class="aspect-square w-full" />
+                    <x-product-image :product="$product" :lazy="false" class="aspect-square w-full" />
                 </div>
                 @if ($product->stock < 1)
                 <span class="absolute left-5 top-5 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream">Sold out</span>
