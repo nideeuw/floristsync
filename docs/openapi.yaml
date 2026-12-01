@@ -1,0 +1,1282 @@
+openapi: 3.0.3
+info:
+  title: FloristSync API
+  version: 1.0.0
+  description: |
+    Version 1 REST API for FloristSync using Laravel Sanctum bearer tokens (stateless, no session cookies or CSRF tokens required).
+
+    ## Authentication & Token Expiration
+    - Obtain a bearer token via `POST /api/v1/login`.
+    - Pass `Authorization: Bearer <token>` and `Accept: application/json` on protected requests.
+    - Tokens expire after `SANCTUM_TOKEN_EXPIRATION` minutes (default `60` minutes / `3600` seconds).
+    - Deactivating a user (`is_active = false`) revokes all of that user's tokens; if a token is used while deactivated, the `api.active` middleware deletes it and responds with `403`.
+
+    ## Role Abilities Matrix
+    Tokens are issued with the fixed abilities configured for the user's role in `config/floristsync.php`:
+    | Role | Abilities granted at login |
+    |---|---|
+    | `member` | `catalog:read`, `orders:read-own`, `orders:create`, `notifications:read`, `notifications:write` |
+    | `admin_order` | `catalog:read`, `orders:read`, `orders:update`, `notifications:read`, `notifications:write` |
+    | `admin_inventory` | `catalog:read`, `catalog:write`, `stock:read`, `stock:write`, `notifications:read`, `notifications:write` |
+    | `cashier` | `catalog:read`, `pos:read`, `pos:sell`, `notifications:read`, `notifications:write` |
+    | `owner` | `catalog:read`, `orders:read`, `reports:read`, `staff:read`, `settings:read`, `notifications:read`, `notifications:write` |
+
+    > Note: Abilities marked in `config/floristsync.php` such as `orders:create`, `orders:update`, `catalog:write`, `stock:read`, `stock:write`, `pos:read`, `pos:sell`, `staff:read`, and `settings:read` are reserved for future endpoints and are not yet used by any `/api/v1` route.
+
+    ## Rate Limiting
+    - `POST /api/v1/login` is throttled by `throttle:api-login` (5 requests per minute per `strtolower(email) + IP`), returning `429 Too Many Requests`.
+    - Authenticated `/api/v1` endpoints do not currently attach a `throttle` middleware in `routes/api.php`, though `429` responses are documented for consistency with the standard JSON rate-limiter response format.
+
+servers:
+  - url: http://localhost:8000
+    description: Local Laravel development server (`php artisan serve`)
+
+tags:
+  - name: Auth
+    description: Sanctum bearer token issuance and revocation
+  - name: Account
+    description: Authenticated user profile and active token abilities
+  - name: Catalog
+    description: Active, available product catalog
+  - name: Notifications
+    description: Caller's in-app notifications
+  - name: Member Orders
+    description: Online order history for authenticated members
+  - name: Staff Orders
+    description: All online orders for `admin_order` and `owner`
+  - name: Owner Dashboard
+    description: Business analytics summary for `owner`
+
+paths:
+  /api/v1/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate and issue a Sanctum bearer token
+      description: |
+        Validates credentials and returns a bearer token scoped to the user's role abilities.
+        Unknown email, wrong password, and deactivated accounts (`is_active = false`) all return the same generic `401` payload.
+
+        **Required ability:** None (public endpoint)
+        **Rate limit:** `throttle:api-login` — 5 requests/minute per lowercase email + client IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              member:
+                summary: Demo member login
+                value:
+                  email: demo.member1@floristsync.test
+                  password: password
+                  device_name: postman
+              owner:
+                summary: Owner login
+                value:
+                  email: owner@floristsync.test
+                  password: password
+                  device_name: postman
+      responses:
+        '200':
+          description: Token issued successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials or deactivated account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+              example:
+                message: These credentials do not match our records.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current bearer token
+      description: |
+        Revokes only the personal access token used to authenticate the current request. Other tokens belonging to the same user remain valid.
+
+        **Required ability:** None (any active authenticated token)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current token revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Logged out.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenDeactivated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/me:
+    get:
+      tags: [Account]
+      summary: Get current authenticated user profile and abilities
+      description: |
+        Returns the caller's profile (`UserResource`) together with the list of abilities attached to the current Sanctum token.
+
+        **Required ability:** None (any active authenticated token)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authenticated user details and token abilities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenDeactivated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/products:
+    get:
+      tags: [Catalog]
+      summary: List available products
+      description: |
+        Returns a paginated list of active, available products (`is_active = true` and `status = available`) ordered by `product_name`.
+        Default `per_page` is `12`; values above `50` are silently capped to `50`.
+
+        **Required ability:** `catalog:read` (granted to `member`, `admin_order`, `admin_inventory`, `cashier`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive partial match against `product_name`
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: category_id
+          in: query
+          description: Filter by category ID
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: per_page
+          in: query
+          description: Items per page (default 12, values > 50 are capped to 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 12
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated product catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPaginatedResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/products/{product}:
+    get:
+      tags: [Catalog]
+      summary: Get single product detail
+      description: |
+        Returns an active, available product by numeric ID. Inactive, unavailable, missing, or non-numeric product IDs return `404`.
+
+        **Required ability:** `catalog:read` (granted to `member`, `admin_order`, `admin_inventory`, `cashier`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: product
+          in: path
+          required: true
+          description: Numeric product ID (`whereNumber` route constraint)
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List caller's notifications
+      description: |
+        Returns the authenticated user's own notifications ordered newest first, with `meta.unread_count`.
+        Default `per_page` is `15`; values above `50` are capped to `50`.
+
+        **Required ability:** `notifications:read` (granted to `member`, `admin_order`, `admin_inventory`, `cashier`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by read state
+          required: false
+          schema:
+            type: string
+            enum: [read, unread]
+        - name: per_page
+          in: query
+          description: Items per page (default 15, values > 50 are capped to 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 15
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated notifications list with unread count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPaginatedResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/notifications/{notification}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      description: |
+        Marks one of the caller's notifications as read (`is_read = true`) and sets `modified_by` to the caller's user ID.
+        Notifications belonging to another user, missing IDs, and non-numeric IDs all return `404`.
+        No request body is required.
+
+        **Required ability:** `notifications:write` (granted to `member`, `admin_order`, `admin_inventory`, `cashier`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: notification
+          in: path
+          required: true
+          description: Numeric notification ID (`whereNumber` route constraint)
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/my/orders:
+    get:
+      tags: [Member Orders]
+      summary: List caller's own online orders
+      description: |
+        Returns paginated online orders (`transaction_type = online`) owned by the authenticated caller (scoped strictly by the token's user ID; query parameters like `user_id` are ignored).
+        List items include `payment` and `customer` and omit `items`.
+        Default `per_page` is `15`; values above `50` are capped to `50`.
+
+        **Required ability:** `orders:read-own` (granted to `member` only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          description: Search by `order_number` or Midtrans order ID
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          description: Filter by order status
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: per_page
+          in: query
+          description: Items per page (default 15, values > 50 are capped to 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 15
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated list of member's online orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaginatedResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/my/orders/{order}:
+    get:
+      tags: [Member Orders]
+      summary: Get detail of one of caller's online orders
+      description: |
+        Returns full order detail (including `payment` and `items`; `customer` is omitted on this endpoint) for an online order owned by the authenticated member.
+        Accepts numeric transaction ID, `order_number` (e.g. `FS-20261201-000001`), or Midtrans order ID (e.g. `FS-DEMO-PENDING_PAYMENT-1`).
+        Orders belonging to another user, POS transactions, or missing IDs return `404`.
+
+        **Required ability:** `orders:read-own` (granted to `member` only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order
+          in: path
+          required: true
+          description: Transaction ID, order number, or Midtrans order ID
+          schema:
+            type: string
+            example: FS-DEMO-PENDING_PAYMENT-1
+      responses:
+        '200':
+          description: Member's online order detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyOrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/orders:
+    get:
+      tags: [Staff Orders]
+      summary: List all online orders (staff)
+      description: |
+        Returns paginated online orders (`transaction_type = online`) across all customers. POS transactions are excluded.
+        List items include `payment` and `customer` and omit `items`.
+        Default `per_page` is `15`; values above `50` are capped to `50`.
+
+        **Required ability:** `orders:read` (granted to `admin_order`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          description: Search by `order_number` or Midtrans order ID
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          description: Filter by order status
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: per_page
+          in: query
+          description: Items per page (default 15, values > 50 are capped to 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 15
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated list of all online orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaginatedResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/orders/{order}:
+    get:
+      tags: [Staff Orders]
+      summary: Get online order detail (staff)
+      description: |
+        Returns full online order detail including `payment`, `customer`, and `items`.
+        Accepts numeric transaction ID, `order_number`, or Midtrans order ID.
+        POS transactions and missing orders return `404`.
+
+        **Required ability:** `orders:read` (granted to `admin_order`, `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order
+          in: path
+          required: true
+          description: Transaction ID, order number, or Midtrans order ID
+          schema:
+            type: string
+            example: FS-DEMO-PROCESSING-2
+      responses:
+        '200':
+          description: Online order detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffOrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/dashboard/summary:
+    get:
+      tags: [Owner Dashboard]
+      summary: Get owner dashboard summary metrics
+      description: |
+        Returns KPI cards for today, rolling window analytics (`days`, default `30`), channel revenue breakdown, payment method share, top products, and recent online orders.
+
+        **Required ability:** `reports:read` (granted to `owner` only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          description: Rolling lookback window in days (1 to 90, default 30)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 90
+            default: 30
+      responses:
+        '200':
+          description: Owner dashboard summary payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid, or expired Sanctum bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Unauthenticated.
+    Forbidden:
+      description: Token lacks the required ability or user account has been deactivated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          examples:
+            missingAbility:
+              summary: Missing ability (`CheckForAnyAbility`)
+              value:
+                message: Invalid ability provided.
+            deactivatedUser:
+              summary: Deactivated user (`api.active`)
+              value:
+                message: Your account has been deactivated.
+    ForbiddenDeactivated:
+      description: User account has been deactivated (`is_active = false`); token has been revoked
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Your account has been deactivated.
+    NotFound:
+      description: Requested resource was not found (or not owned by the caller)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          examples:
+            controllerAbort:
+              summary: Missing or inaccessible resource (`abort_if(..., 404)`)
+              value:
+                message: ''
+            routeConstraint:
+              summary: Non-numeric path parameter blocked by `whereNumber`
+              value:
+                message: The route api/v1/products/abc could not be found.
+    ValidationError:
+      description: Input or query parameter validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    TooManyRequests:
+      description: Rate limit exceeded (`throttle:api-login` on login; included on other routes for standard error consistency)
+      headers:
+        Retry-After:
+          description: Seconds until the caller may retry
+          schema:
+            type: integer
+        X-RateLimit-Limit:
+          description: Maximum requests allowed in the current window
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          description: Remaining requests in the current window
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Too many requests. Please try again later.
+
+  schemas:
+    ErrorMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+          example: The selected status is invalid.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            status:
+              - The selected status is invalid.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: demo.member1@floristsync.test
+        password:
+          type: string
+          format: password
+          example: password
+        device_name:
+          type: string
+          nullable: true
+          maxLength: 100
+          default: api
+          example: postman
+
+    LoginUser:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: integer
+          example: 6
+        name:
+          type: string
+          example: Demo Member
+        email:
+          type: string
+          format: email
+          example: demo.member1@floristsync.test
+        role:
+          type: string
+          nullable: true
+          enum: [member, admin_order, admin_inventory, cashier, owner, null]
+          example: member
+
+    LoginResponse:
+      type: object
+      required: [token, token_type, expires_in, abilities, user]
+      properties:
+        token:
+          type: string
+          example: 1|7swh61olQsQXuocartIWk3isF52iuAZSDdZSjjGka8eb94ba
+        token_type:
+          type: string
+          enum: [Bearer]
+          example: Bearer
+        expires_in:
+          type: integer
+          nullable: true
+          description: Token lifetime in seconds (`null` if expiration is disabled)
+          example: 3600
+        abilities:
+          type: array
+          items:
+            type: string
+          example: [catalog:read, orders:read-own, orders:create, notifications:read, notifications:write]
+        user:
+          $ref: '#/components/schemas/LoginUser'
+
+    User:
+      type: object
+      required: [id, name, email, phone, role]
+      properties:
+        id:
+          type: integer
+          example: 6
+        name:
+          type: string
+          example: Demo Member
+        email:
+          type: string
+          format: email
+          example: demo.member1@floristsync.test
+        phone:
+          type: string
+          nullable: true
+          example: '081211110001'
+        role:
+          type: string
+          nullable: true
+          enum: [member, admin_order, admin_inventory, cashier, owner, null]
+          example: member
+
+    MeResponse:
+      type: object
+      required: [data, abilities]
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+        abilities:
+          type: array
+          items:
+            type: string
+          example: [catalog:read, orders:read-own, orders:create, notifications:read, notifications:write]
+
+    CategorySummary:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Hand Bouquet
+
+    Product:
+      type: object
+      required: [id, name, description, price, weight_gram, image_url, category, stock]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Blush Rose Hand Bouquet
+        description:
+          type: string
+          nullable: true
+          example: Soft pink roses wrapped in kraft paper with eucalyptus accents.
+        price:
+          type: integer
+          description: Unit price in IDR
+          example: 185000
+        weight_gram:
+          type: integer
+          nullable: true
+          description: Parcel weight in grams (`null` falls back to config default during checkout)
+          example: 1000
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Public object-storage URL (`null` if no managed `product-images/*` image)
+          example: null
+        category:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/CategorySummary'
+        stock:
+          type: integer
+          description: Current available stock from `view_stock`
+          example: 11
+
+    Notification:
+      type: object
+      required: [id, title, message, type, link, is_read, created_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Payment received
+        message:
+          type: string
+          example: Payment for order FS-20261201-000001 has been confirmed.
+        type:
+          type: string
+          nullable: true
+          example: info
+        link:
+          type: string
+          nullable: true
+          example: /track
+        is_read:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-01T11:32:00+07:00'
+
+    OrderStatus:
+      type: string
+      enum:
+        - pending_payment
+        - processing
+        - ready_for_pickup
+        - shipped
+        - completed
+        - cancelled
+
+    OrderShipping:
+      type: object
+      required: [address, phone]
+      properties:
+        address:
+          type: string
+          nullable: true
+          example: "Sari Wijaya (081211110002)\nJl. Anggrek No. 12, Bandung"
+        phone:
+          type: string
+          nullable: true
+          example: '081211110002'
+
+    OrderPayment:
+      type: object
+      required: [method, status]
+      properties:
+        method:
+          type: string
+          nullable: true
+          example: qris
+        status:
+          type: string
+          nullable: true
+          example: pending
+
+    OrderCustomer:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          example: 6
+        name:
+          type: string
+          example: Demo Member
+
+    OrderItem:
+      type: object
+      required: [product_id, product_name, qty, unit_price, subtotal]
+      properties:
+        product_id:
+          type: integer
+          example: 1
+        product_name:
+          type: string
+          nullable: true
+          example: Blush Rose Hand Bouquet
+        qty:
+          type: integer
+          example: 1
+        unit_price:
+          type: integer
+          example: 185000
+        subtotal:
+          type: integer
+          example: 185000
+
+    OrderBase:
+      type: object
+      required:
+        - id
+        - order_number
+        - type
+        - status
+        - fulfillment
+        - total
+        - shipping_cost
+        - courier
+        - shipping_service
+        - tracking_number
+        - delivery_date
+        - delivery_slot
+        - card_message
+        - shipping
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        order_number:
+          type: string
+          example: FS-20261201-000001
+        type:
+          type: string
+          enum: [online, pos]
+          example: online
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        fulfillment:
+          type: string
+          enum: [pickup, delivery, onsite]
+          example: pickup
+        total:
+          type: integer
+          description: Grand total in IDR
+          example: 235000
+        shipping_cost:
+          type: integer
+          description: Shipping fee in IDR (`0` when pickup or unset)
+          example: 0
+        courier:
+          type: string
+          nullable: true
+          example: jne
+        shipping_service:
+          type: string
+          nullable: true
+          example: JNE - Reguler
+        tracking_number:
+          type: string
+          nullable: true
+          example: FSDEMO00000004
+        delivery_date:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-12-03'
+        delivery_slot:
+          type: string
+          nullable: true
+          example: Morning (09:00 - 12:00)
+        card_message:
+          type: string
+          nullable: true
+          example: Happy Birthday!
+        shipping:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OrderShipping'
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-01T11:32:00+07:00'
+
+    OrderListItem:
+      allOf:
+        - $ref: '#/components/schemas/OrderBase'
+        - type: object
+          required: [payment, customer]
+          properties:
+            payment:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/OrderPayment'
+            customer:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/OrderCustomer'
+
+    MyOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/OrderBase'
+        - type: object
+          required: [payment, items]
+          properties:
+            payment:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/OrderPayment'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderItem'
+
+    StaffOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/OrderBase'
+        - type: object
+          required: [payment, customer, items]
+          properties:
+            payment:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/OrderPayment'
+            customer:
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/OrderCustomer'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderItem'
+
+    DashboardSummary:
+      type: object
+      required:
+        - days
+        - today
+        - cancelled
+        - shifts_with_difference
+        - channels
+        - payment_methods
+        - top_products
+        - recent_orders
+        - successful_orders
+      properties:
+        days:
+          type: integer
+          example: 30
+        today:
+          type: object
+          required: [revenue, shipping, orders, to_process, low_stock]
+          properties:
+            revenue:
+              type: integer
+              example: 0
+            shipping:
+              type: integer
+              example: 0
+            orders:
+              type: integer
+              example: 0
+            to_process:
+              type: integer
+              example: 1
+            low_stock:
+              type: integer
+              example: 0
+        cancelled:
+          type: integer
+          example: 1
+        shifts_with_difference:
+          type: integer
+          example: 0
+        channels:
+          type: object
+          required: [labels, data]
+          properties:
+            labels:
+              type: array
+              items:
+                type: string
+              example: [POS Kiosk, Web E-Commerce]
+            data:
+              type: array
+              items:
+                type: integer
+              example: [0, 2535000]
+        payment_methods:
+          type: array
+          items:
+            type: object
+            required: [label, orders, revenue]
+            properties:
+              label:
+                type: string
+                example: GOPAY
+              orders:
+                type: integer
+                example: 2
+              revenue:
+                type: integer
+                example: 1175000
+        top_products:
+          type: array
+          items:
+            type: object
+            required: [id, product_name, total_qty, total_revenue]
+            properties:
+              id:
+                type: integer
+                example: 15
+              product_name:
+                type: string
+                example: Single Sunflower Stem
+              total_qty:
+                type: integer
+                example: 2
+              total_revenue:
+                type: integer
+                example: 60000
+        recent_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderListItem'
+        successful_orders:
+          type: integer
+          example: 4
+
+    PaginationLinks:
+      type: object
+      required: [first, last, prev, next]
+      properties:
+        first:
+          type: string
+          format: uri
+          nullable: true
+        last:
+          type: string
+          format: uri
+          nullable: true
+        prev:
+          type: string
+          format: uri
+          nullable: true
+        next:
+          type: string
+          format: uri
+          nullable: true
+
+    PaginationMetaLink:
+      type: object
+      required: [url, label, page, active]
+      properties:
+        url:
+          type: string
+          format: uri
+          nullable: true
+        label:
+          type: string
+        page:
+          type: integer
+          nullable: true
+        active:
+          type: boolean
+
+    PaginationMeta:
+      type: object
+      required: [current_page, from, last_page, links, path, per_page, to, total]
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        from:
+          type: integer
+          nullable: true
+          example: 1
+        last_page:
+          type: integer
+          example: 1
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaginationMetaLink'
+        path:
+          type: string
+          format: uri
+        per_page:
+          type: integer
+          example: 15
+        to:
+          type: integer
+          nullable: true
+          example: 15
+        total:
+          type: integer
+          example: 15
+
+    ProductPaginatedResponse:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    NotificationPaginatedResponse:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/PaginationMeta'
+            - type: object
+              required: [unread_count]
+              properties:
+                unread_count:
+                  type: integer
+                  example: 0
+
+    OrderPaginatedResponse:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderListItem'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'

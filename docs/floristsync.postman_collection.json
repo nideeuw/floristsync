@@ -1,0 +1,1040 @@
+{
+  "info": {
+    "_postman_id": "b6d9f3a0-4a8e-4e92-9f4f-200000000001",
+    "name": "FloristSync API v1",
+    "description": "Postman collection for FloristSync REST API v1 (Sanctum bearer token auth). Designed to run sequentially against `php artisan serve` seeded with `RolesMenusSeeder` and `DemoDataSeeder`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "product_id",
+      "value": "1"
+    },
+    {
+      "key": "notification_id",
+      "value": "1"
+    },
+    {
+      "key": "my_order_id",
+      "value": "FS-DEMO-PENDING_PAYMENT-1"
+    },
+    {
+      "key": "staff_order_id",
+      "value": "FS-DEMO-PROCESSING-2"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (Member)",
+      "item": [
+        {
+          "name": "Login (Member - demo.member1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns bearer token, abilities, and member user', function () {",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.token_type).to.eql('Bearer');",
+                  "    pm.expect(json.expires_in).to.be.a('number');",
+                  "    pm.expect(json.abilities).to.be.an('array').and.include('catalog:read').and.include('orders:read-own');",
+                  "    pm.expect(json.user).to.be.an('object');",
+                  "    pm.expect(json.user.id).to.be.a('number');",
+                  "    pm.expect(json.user.email).to.eql('demo.member1@floristsync.test');",
+                  "    pm.expect(json.user.role).to.eql('member');",
+                  "});",
+                  "",
+                  "pm.environment.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo.member1@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Authenticates as demo.member1@floristsync.test and saves the Sanctum bearer token into {{token}}."
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns user profile without password and includes abilities', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.have.all.keys('id', 'name', 'email', 'phone', 'role');",
+                  "    pm.expect(json.data).to.not.have.property('password');",
+                  "    pm.expect(json.abilities).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me"
+              ]
+            },
+            "description": "Returns the authenticated user and current token abilities. No specific ability required."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catalog",
+      "item": [
+        {
+          "name": "List Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns paginated product catalog with expected fields', function () {",
+                  "    pm.expect(json.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(json.links).to.have.all.keys('first', 'last', 'prev', 'next');",
+                  "    pm.expect(json.meta).to.include.keys('current_page', 'per_page', 'total');",
+                  "    const first = json.data[0];",
+                  "    pm.expect(first).to.have.all.keys('id', 'name', 'description', 'price', 'weight_gram', 'image_url', 'category', 'stock');",
+                  "    pm.expect(first.price).to.be.a('number');",
+                  "    pm.expect(first.stock).to.be.a('number');",
+                  "    pm.collectionVariables.set('product_id', String(first.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products?per_page=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "Requires ability: catalog:read."
+          }
+        },
+        {
+          "name": "Show Product Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns single product object', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.have.all.keys('id', 'name', 'description', 'price', 'weight_gram', 'image_url', 'category', 'stock');",
+                  "    pm.expect(json.data.name).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.data.price).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": "Requires ability: catalog:read."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns paginated notifications with unread_count', function () {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.links).to.have.all.keys('first', 'last', 'prev', 'next');",
+                  "    pm.expect(json.meta).to.include.keys('current_page', 'per_page', 'total', 'unread_count');",
+                  "    pm.expect(json.meta.unread_count).to.be.a('number');",
+                  "    if (json.data.length > 0) {",
+                  "        const first = json.data[0];",
+                  "        pm.expect(first).to.have.all.keys('id', 'title', 'message', 'type', 'link', 'is_read', 'created_at');",
+                  "        pm.collectionVariables.set('notification_id', String(first.id));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "Requires ability: notifications:read."
+          }
+        },
+        {
+          "name": "Mark Notification as Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Notification is marked as read', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.have.all.keys('id', 'title', 'message', 'type', 'link', 'is_read', 'created_at');",
+                  "    pm.expect(json.data.is_read).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/{{notification_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "{{notification_id}}",
+                "read"
+              ]
+            },
+            "description": "Requires ability: notifications:write. Note: DemoDataSeeder does not seed notifications, so this expects an existing notification owned by the caller."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Member Orders",
+      "item": [
+        {
+          "name": "List My Orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns paginated member orders with expected keys', function () {",
+                  "    pm.expect(json.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(json.links).to.have.all.keys('first', 'last', 'prev', 'next');",
+                  "    pm.expect(json.meta).to.include.keys('current_page', 'per_page', 'total');",
+                  "    const first = json.data[0];",
+                  "    pm.expect(first).to.include.keys('id', 'order_number', 'type', 'status', 'fulfillment', 'total', 'shipping_cost', 'payment', 'customer', 'created_at');",
+                  "    pm.expect(first.type).to.eql('online');",
+                  "    pm.collectionVariables.set('my_order_id', String(first.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/my/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "my",
+                "orders"
+              ]
+            },
+            "description": "Requires ability: orders:read-own (member only)."
+          }
+        },
+        {
+          "name": "Show My Order Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns member order detail with payment and items', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.include.keys('id', 'order_number', 'type', 'status', 'fulfillment', 'total', 'payment', 'items', 'created_at');",
+                  "    pm.expect(json.data.items).to.be.an('array').and.not.empty;",
+                  "    pm.expect(json.data.items[0]).to.have.all.keys('product_id', 'product_name', 'qty', 'unit_price', 'subtotal');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/my/orders/{{my_order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "my",
+                "orders",
+                "{{my_order_id}}"
+              ]
+            },
+            "description": "Requires ability: orders:read-own (member only). Accepts numeric id, order_number, or midtrans_order_id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Staff Orders & Owner Dashboard",
+      "item": [
+        {
+          "name": "Login (Admin Order)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns admin_order token with orders:read ability', function () {",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.token_type).to.eql('Bearer');",
+                  "    pm.expect(json.abilities).to.include('orders:read');",
+                  "    pm.expect(json.user.role).to.eql('admin_order');",
+                  "});",
+                  "",
+                  "pm.environment.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin.order@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Logs in as admin.order@floristsync.test and updates {{token}}."
+          }
+        },
+        {
+          "name": "List All Online Orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns paginated online orders with customer and payment', function () {",
+                  "    pm.expect(json.data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(json.links).to.have.all.keys('first', 'last', 'prev', 'next');",
+                  "    pm.expect(json.meta).to.include.keys('current_page', 'per_page', 'total');",
+                  "    const first = json.data[0];",
+                  "    pm.expect(first).to.include.keys('id', 'order_number', 'type', 'status', 'fulfillment', 'total', 'payment', 'customer', 'created_at');",
+                  "    pm.expect(first.customer).to.have.all.keys('id', 'name');",
+                  "    pm.collectionVariables.set('staff_order_id', String(first.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Requires ability: orders:read (admin_order, owner)."
+          }
+        },
+        {
+          "name": "Show Order Detail (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns full order detail with customer, payment, and items', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.include.keys('id', 'order_number', 'type', 'status', 'fulfillment', 'total', 'payment', 'customer', 'items', 'created_at');",
+                  "    pm.expect(json.data.customer).to.have.all.keys('id', 'name');",
+                  "    pm.expect(json.data.items).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/{{staff_order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{staff_order_id}}"
+              ]
+            },
+            "description": "Requires ability: orders:read (admin_order, owner)."
+          }
+        },
+        {
+          "name": "Login (Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns owner token with reports:read ability', function () {",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.token_type).to.eql('Bearer');",
+                  "    pm.expect(json.abilities).to.include('reports:read');",
+                  "    pm.expect(json.user.role).to.eql('owner');",
+                  "});",
+                  "",
+                  "pm.environment.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Logs in as owner@floristsync.test and saves the owner bearer token into {{token}}."
+          }
+        },
+        {
+          "name": "Get Dashboard Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns dashboard summary KPIs and breakdowns', function () {",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "    pm.expect(json.data).to.have.all.keys(",
+                  "        'days', 'today', 'cancelled', 'shifts_with_difference',",
+                  "        'channels', 'payment_methods', 'top_products', 'recent_orders', 'successful_orders'",
+                  "    );",
+                  "    pm.expect(json.data.days).to.eql(30);",
+                  "    pm.expect(json.data.today).to.have.all.keys('revenue', 'shipping', 'orders', 'to_process', 'low_stock');",
+                  "    pm.expect(json.data.channels).to.have.all.keys('labels', 'data');",
+                  "    pm.expect(json.data.payment_methods).to.be.an('array');",
+                  "    pm.expect(json.data.top_products).to.be.an('array');",
+                  "    pm.expect(json.data.recent_orders).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/dashboard/summary?days=30",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dashboard",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "30"
+                }
+              ]
+            },
+            "description": "Requires ability: reports:read (owner only)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Errors & Logout",
+      "item": [
+        {
+          "name": "Forbidden Ability Check (Owner -> /my/orders)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns forbidden ability message', function () {",
+                  "    pm.expect(json.message).to.eql('Invalid ability provided.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/my/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "my",
+                "orders"
+              ]
+            },
+            "description": "Verifies 403 Forbidden when an owner token lacks the orders:read-own ability."
+          }
+        },
+        {
+          "name": "Validation Error (Products per_page=0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns validation error for per_page', function () {",
+                  "    pm.expect(json.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.errors).to.be.an('object');",
+                  "    pm.expect(json.errors.per_page).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products?per_page=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Verifies 422 validation error formatting."
+          }
+        },
+        {
+          "name": "Logout (Revoke Current Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Confirms token revocation', function () {",
+                  "    pm.expect(json.message).to.eql('Logged out.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "logout"
+              ]
+            },
+            "description": "Revokes the active {{token}}."
+          }
+        },
+        {
+          "name": "Unauthorized After Logout (/me -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns Unauthenticated message', function () {",
+                  "    pm.expect(json.message).to.eql('Unauthenticated.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me"
+              ]
+            },
+            "description": "Confirms that the revoked token can no longer access protected endpoints."
+          }
+        },
+        {
+          "name": "Login - Invalid Credentials (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns generic auth failure message', function () {",
+                  "    pm.expect(json.message).to.eql('These credentials do not match our records.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid-check@floristsync.test\",\n  \"password\": \"wrong-password\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Verifies 401 response without exhausting rate limits on real demo accounts."
+          }
+        },
+        {
+          "name": "Login - Validation Error (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns email and password validation errors', function () {",
+                  "    pm.expect(json.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.errors).to.have.all.keys('email', 'password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Verifies 422 validation response on /api/v1/login."
+          }
+        }
+      ]
+    }
+  ]
+}
