@@ -11,6 +11,11 @@ use App\Http\Controllers\Api\PosQrisController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ShippingController;
 use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
+use App\Http\Controllers\Api\V1\DashboardController as V1DashboardController;
+use App\Http\Controllers\Api\V1\MeController as V1MeController;
+use App\Http\Controllers\Api\V1\NotificationController as V1NotificationController;
+use App\Http\Controllers\Api\V1\OrderController as V1OrderController;
+use App\Http\Controllers\Api\V1\ProductController as V1ProductController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public ----------
@@ -25,6 +30,34 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', 'api.active'])->group(function () {
         Route::post('logout', [V1AuthController::class, 'logout'])->name('api.v1.logout');
+
+        Route::get('me', [V1MeController::class, 'show'])->name('api.v1.me');
+
+        Route::middleware('ability:catalog:read')->group(function () {
+            Route::get('products', [V1ProductController::class, 'index'])->name('api.v1.products.index');
+            Route::get('products/{product}', [V1ProductController::class, 'show'])
+                ->whereNumber('product')->name('api.v1.products.show');
+        });
+
+        Route::get('notifications', [V1NotificationController::class, 'index'])
+            ->middleware('ability:notifications:read')->name('api.v1.notifications.index');
+        Route::patch('notifications/{notification}/read', [V1NotificationController::class, 'markRead'])
+            ->middleware('ability:notifications:write')->whereNumber('notification')->name('api.v1.notifications.read');
+
+        // Member: own orders only.
+        Route::middleware('ability:orders:read-own')->prefix('my')->group(function () {
+            Route::get('orders', [V1OrderController::class, 'mine'])->name('api.v1.my-orders.index');
+            Route::get('orders/{order}', [V1OrderController::class, 'showMine'])->name('api.v1.my-orders.show');
+        });
+
+        // Staff (admin_order, owner): all online orders.
+        Route::middleware('ability:orders:read')->group(function () {
+            Route::get('orders', [V1OrderController::class, 'index'])->name('api.v1.orders.index');
+            Route::get('orders/{order}', [V1OrderController::class, 'show'])->name('api.v1.orders.show');
+        });
+
+        Route::get('dashboard/summary', [V1DashboardController::class, 'summary'])
+            ->middleware('ability:reports:read')->name('api.v1.dashboard.summary');
     });
 });
 

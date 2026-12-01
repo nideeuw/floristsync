@@ -22,11 +22,11 @@ return [
     // A token gets exactly the abilities of its user's role at login. Guard v1 routes with
     // "ability:<name>" (any of the listed) or "abilities:<a>,<b>" (all of the listed).
     'api_abilities' => [
-        'member' => ['catalog:read', 'orders:read', 'orders:create', 'notifications:read'],
-        'admin_order' => ['orders:read', 'orders:update', 'notifications:read'],
-        'admin_inventory' => ['catalog:read', 'catalog:write', 'stock:read', 'stock:write'],
-        'cashier' => ['catalog:read', 'pos:read', 'pos:sell'],
-        'owner' => ['orders:read', 'reports:read', 'staff:read', 'settings:read'],
+        'member' => ['catalog:read', 'orders:read-own', 'orders:create', 'notifications:read', 'notifications:write'],
+        'admin_order' => ['catalog:read', 'orders:read', 'orders:update', 'notifications:read', 'notifications:write'],
+        'admin_inventory' => ['catalog:read', 'catalog:write', 'stock:read', 'stock:write', 'notifications:read', 'notifications:write'],
+        'cashier' => ['catalog:read', 'pos:read', 'pos:sell', 'notifications:read', 'notifications:write'],
+        'owner' => ['catalog:read', 'orders:read', 'reports:read', 'staff:read', 'settings:read', 'notifications:read', 'notifications:write'],
     ],
 
     'auto_complete_shipped_days' => (int) env('AUTO_COMPLETE_SHIPPED_DAYS', 3),

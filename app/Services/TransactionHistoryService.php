@@ -36,6 +36,7 @@ class TransactionHistoryService
         return Transaction::query()
             ->with(['user', 'cashier', 'cancelledBy', 'payment'])
             ->when($filters['type'] ?? null, fn (Builder $q, $value) => $q->where('transaction_type', $value))
+            ->when($filters['user_id'] ?? null, fn (Builder $q, $value) => $q->where('user_id', $value))
             ->when($filters['status'] ?? null, fn (Builder $q, $value) => $q->where('status', $value))
             ->when($filters['method'] ?? null, fn (Builder $q, $value) => $q->whereHas(
                 'payment',
