@@ -10,8 +10,10 @@ use App\Http\Controllers\Admin\OrderMilestoneController;
 use App\Http\Controllers\Admin\OrderShippingController;
 use App\Http\Controllers\Admin\PaymentIssueController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\ProductImportController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestockController;
+use App\Http\Controllers\Admin\SalesCsvExportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StockAdjustmentController;
@@ -158,6 +160,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // ---- Inventory ----
         Route::middleware('menu.perm:admin.products.index')->group(function () {
+            Route::get('products/import', [ProductImportController::class, 'create'])->name('products.import');
+            Route::get('products/import/template', [ProductImportController::class, 'template'])->name('products.import.template');
+            Route::post('products/import', [ProductImportController::class, 'store'])
+                ->middleware('throttle:10,1')->name('products.import.store');
+            Route::get('products/import/{importId}', [ProductImportController::class, 'show'])
+                ->whereUuid('importId')->name('products.import.show');
+
             Route::resource('products', AdminProductController::class)->except(['show', 'destroy']);
             Route::patch('products/{product}/stock', [AdminProductController::class, 'adjustStock'])->name('products.stock');
             Route::patch('products/{product}/toggle', [AdminProductController::class, 'toggleActive'])->name('products.toggle');
@@ -192,6 +201,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->middleware('menu.perm:admin.reports')->name('reports.export.pdf');
         Route::get('reports/export/excel', [ReportController::class, 'exportExcel'])
             ->middleware('menu.perm:admin.reports')->name('reports.export.excel');
+        Route::get('reports/export/csv', SalesCsvExportController::class)
+            ->middleware('menu.perm:admin.reports')->name('reports.export.csv');
 
         Route::get('transactions/{transaction}', [AdminTransactionController::class, 'show'])
             ->middleware('menu.perm:admin.transactions')->name('transactions.show');

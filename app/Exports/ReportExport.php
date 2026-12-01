@@ -19,7 +19,7 @@ class ReportExport extends DefaultValueBinder implements FromArray, ShouldAutoSi
     private const MONEY_FORMAT = '"Rp" #,##0';
 
     /** First characters that make a spreadsheet app read a text cell as a formula. */
-    private const FORMULA_STARTERS = ['=', '+', '-', '@', "\t", "\r"];
+    public const FORMULA_STARTERS = ['=', '+', '-', '@', "\t", "\r"];
 
     private array $rows = [];
 
@@ -50,6 +50,17 @@ class ReportExport extends DefaultValueBinder implements FromArray, ShouldAutoSi
     public function title(): string
     {
         return mb_substr($this->title, 0, 31);
+    }
+
+    /**
+     * For file formats without cell types (CSV): a text that starts with a formula
+     * character gets a leading apostrophe, so a spreadsheet app shows it as text.
+     */
+    public static function neutralize(string $value): string
+    {
+        return $value !== '' && in_array($value[0], self::FORMULA_STARTERS, true)
+            ? "'".$value
+            : $value;
     }
 
     /**
