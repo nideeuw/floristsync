@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\CartAddRequest;
+use App\Http\Requests\Customer\CartUpdateRequest;
 use App\Models\Product;
 use App\Services\CartService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CartController extends Controller
@@ -24,11 +25,11 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, Product $product): RedirectResponse
+    public function add(CartAddRequest $request, Product $product): RedirectResponse
     {
         abort_unless($product->is_active && $product->status === Product::STATUS_AVAILABLE, 404);
 
-        $data = $request->validate(['qty' => ['nullable', 'integer', 'min:1', 'max:99']]);
+        $data = $request->validated();
 
         try {
             $this->cart->add($product, $data['qty'] ?? 1);
@@ -39,9 +40,9 @@ class CartController extends Controller
         return back()->with('success', "{$product->product_name} added to cart.");
     }
 
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(CartUpdateRequest $request, Product $product): RedirectResponse
     {
-        $data = $request->validate(['qty' => ['required', 'integer', 'min:0', 'max:99']]);
+        $data = $request->validated();
 
         $this->cart->update($product, $data['qty']);
 

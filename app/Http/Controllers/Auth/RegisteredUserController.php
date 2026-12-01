@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Http\Requests\Customer\RegisterRequest;
 use App\Services\RegistrationVerificationService;
-use App\Support\PasswordMessages;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 use Throwable;
 
@@ -22,19 +19,12 @@ class RegisteredUserController extends Controller
         return view('auth.register');
     }
 
-    public function store(Request $request, RegistrationVerificationService $verification): RedirectResponse
+    public function store(RegisterRequest $request, RegistrationVerificationService $verification): RedirectResponse
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ], [
-            'email.unique' => 'This email is already registered. Try logging in or use another email.',
-            ...PasswordMessages::forMember(),
-        ]);
+        $data = $request->validated();
 
         try {
-            $verification->start($request, $request->name, $request->email, $request->password);
+            $verification->start($request, $data['name'], $data['email'], $data['password']);
         } catch (Throwable $e) {
             report($e);
 

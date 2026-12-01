@@ -30,7 +30,7 @@ class ProfileUpdateRequest extends FormRequest
             'current_password' => $this->emailIsChanging()
                 ? ['required', 'string', 'current_password']
                 : ['nullable'],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{9,15}$/'],
             'address' => ['nullable', 'string', 'max:500'],
             'postal_code' => ['nullable', 'string', 'max:10'],
             'destination_id' => ['nullable', 'integer', 'required_with:destination_label'],
@@ -46,6 +46,7 @@ class ProfileUpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'phone.regex' => 'Please enter a valid phone number (9 to 15 digits, optional leading +).',
             'current_password.required' => 'Enter your current password to change your email address.',
             'current_password.current_password' => 'The password you entered is incorrect.',
         ];

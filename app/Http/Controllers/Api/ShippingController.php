@@ -3,20 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\ShippingCostRequest;
+use App\Http\Requests\Customer\ShippingDestinationsRequest;
 use App\Services\ShippingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use RuntimeException;
 
 class ShippingController extends Controller
 {
     public function __construct(private ShippingService $shipping) {}
 
-    public function destinations(Request $request): JsonResponse
+    public function destinations(ShippingDestinationsRequest $request): JsonResponse
     {
-        try {
-            $data = $request->validate(['q' => ['required', 'string', 'min:3', 'max:60']]);
+        $data = $request->validated();
 
+        try {
             return $this->safely(
                 fn () => $this->shipping->searchDestination($data['q']),
                 'No destination found. Try another city or district name.'
@@ -26,17 +27,11 @@ class ShippingController extends Controller
         }
     }
 
-    public function cost(Request $request): JsonResponse
+    public function cost(ShippingCostRequest $request): JsonResponse
     {
-        try {
-            $data = $request->validate([
-                'destination_id' => ['required', 'integer'],
-                'courier' => ['required', 'in:jne,tiki,pos,sicepat,jnt'],
-                'items' => ['required', 'array', 'min:1'],
-                'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
-                'items.*.qty' => ['required', 'integer', 'min:1'],
-            ]);
+        $data = $request->validated();
 
+        try {
             return $this->safely(
                 fn () => $this->shipping->calculateCost(
                     (int) $data['destination_id'],
