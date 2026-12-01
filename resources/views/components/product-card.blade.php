@@ -1,4 +1,4 @@
-@props(['product'])
+@props(['product', 'lazy' => true])
 
 @php
 $lowStock = (int) config('floristsync.low_stock_threshold', 5);
@@ -7,7 +7,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
 <article class="group flex flex-col">
     <div class="relative overflow-hidden rounded-3xl bg-cream ring-1 ring-blush/60 transition duration-500 group-hover:-translate-y-1 group-hover:shadow-xl">
         <a href="{{ route('products.show', $product) }}" class="block" aria-label="{{ $product->product_name }}">
-            <x-product-image :product="$product"
+            <x-product-image :product="$product" :lazy="$lazy" :width="640" :height="800"
                 class="aspect-[4/5] w-full transition duration-700 ease-out group-hover:scale-105" />
         </a>
 

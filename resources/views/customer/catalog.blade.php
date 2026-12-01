@@ -50,7 +50,7 @@
         <div class="mt-5 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
             @foreach ($products as $product)
             <div data-reveal style="--d: {{ ($loop->index % 4) * 70 }}ms">
-                <x-product-card :product="$product" />
+                <x-product-card :product="$product" :lazy="$loop->index >= 4" />
             </div>
             @endforeach
         </div>

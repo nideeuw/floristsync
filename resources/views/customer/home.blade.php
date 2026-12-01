@@ -173,7 +173,7 @@ $steps = [
             <article class="group" data-reveal style="--d: {{ ($loop->index % 4) * 80 }}ms">
                 <a href="{{ route('products.show', $product) }}" class="block">
                     <div class="relative overflow-hidden rounded-3xl bg-cream ring-1 ring-blush/60 transition duration-500 group-hover:-translate-y-1 group-hover:shadow-xl">
-                        <x-product-image :product="$product"
+                        <x-product-image :product="$product" :lazy="$loop->index >= 4" :width="640" :height="800"
                             class="aspect-[4/5] w-full transition duration-700 ease-out group-hover:scale-105" />
 
                         @if ($product->category)

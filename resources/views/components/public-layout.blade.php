@@ -1,18 +1,7 @@
 @props(['title' => null, 'description' => null])
 
 @php
-$cartCount = app(\App\Services\CartService::class)->count();
-$bellUser = auth()->user();
-$bellHref = $bellUser && app(\App\Services\MenuPermissionService::class)->can($bellUser->role_id, 'notifications', 'view')
-    ? route('notifications')
-    : null;
-$unreadCount = $bellHref ? app(\App\Services\NotificationService::class)->unreadCount($bellUser) : 0;
-$menuLinks = collect($menuLinks)
-    ->reject(fn ($menu) => $bellHref && $menu->url_link === 'notifications')
-    ->values();
-$storeSettings = app(\App\Services\SettingService::class);
-$storeWhatsapp = $storeSettings->whatsappNumber();
-$openingLines = $storeSettings->openingHoursSummary();
+// cartCount, bellHref, unreadCount, menuLinks, storeWhatsapp, openingLines and storeLocation come from PublicLayoutComposer.
 $navLinks = [
 ['label' => 'Home', 'href' => route('home'), 'active' => request()->routeIs('home')],
 ['label' => 'Catalog', 'href' => route('catalog'), 'active' => request()->routeIs('catalog*', 'products.*')],
@@ -136,7 +125,7 @@ $navLinks = [
 
     {{-- Footer --}}
     <footer id="contact" class="relative mt-24 overflow-hidden rounded-t-[2.5rem] bg-ink text-cream">
-        @php($location = $storeSettings->storeLocation())
+        @php($location = $storeLocation)
 
         <div class="mx-auto grid max-w-7xl gap-8 px-6 pb-10 pt-14 md:grid-cols-12 md:gap-10">
             <div class="md:col-span-4">

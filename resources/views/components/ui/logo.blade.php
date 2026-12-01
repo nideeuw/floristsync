@@ -12,5 +12,5 @@ $disc = $tone === 'dark' ? 'rounded-full bg-cream p-1.5' : '';
 @endphp
 
 <span {{ $attributes->merge(['class' => "inline-flex shrink-0 items-center justify-center {$disc} {$box}"]) }}>
-    <img src="{{ asset('images/logo.png') }}" alt="" class="h-full w-full object-contain">
+    <img src="{{ asset('images/logo.png') }}" width="212" height="202" alt="" class="h-full w-full object-contain">
 </span>
