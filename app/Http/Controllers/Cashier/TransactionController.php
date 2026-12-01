@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Cashier;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\CloseShiftRequest;
+use App\Http\Requests\Pos\OpeningCashRequest;
 use App\Models\Role;
 use App\Models\Shift;
 use App\Models\Transaction;
@@ -34,22 +36,22 @@ class TransactionController extends Controller
         ]));
     }
 
-    public function updateOpeningCash(Request $request): RedirectResponse
+    public function updateOpeningCash(OpeningCashRequest $request): RedirectResponse
     {
+        $data = $request->validated();
+
         $cashier = $request->user();
         $shift = $this->shifts->current($cashier) ?? $this->shifts->open($cashier);
-
-        $data = $request->validate([
-            'opening_cash' => ['required', 'integer', 'min:0'],
-        ]);
 
         $this->shifts->setOpeningCash($shift, (int) $data['opening_cash']);
 
         return back()->with('success', 'Opening cash updated.');
     }
 
-    public function closeShift(Request $request): RedirectResponse
+    public function closeShift(CloseShiftRequest $request): RedirectResponse
     {
+        $data = $request->validated();
+
         $cashier = $request->user();
         $shift = $this->shifts->current($cashier);
 
@@ -57,8 +59,8 @@ class TransactionController extends Controller
             return redirect()->route('cashier.history')->with('error', 'No active shift found.');
         }
 
-        $counted = $request->filled('closing_cash_counted')
-            ? (int) $request->input('closing_cash_counted')
+        $counted = array_key_exists('closing_cash_counted', $data) && $data['closing_cash_counted'] !== null
+            ? (int) $data['closing_cash_counted']
             : null;
 
         $this->shifts->close($shift, $counted);

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\CloseShiftRequest;
+use App\Http\Requests\Pos\OpeningCashRequest;
+use App\Http\Requests\Pos\PosTransactionStoreRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Role;
@@ -81,33 +84,13 @@ class PosController extends Controller
         ]);
     }
 
-    public function store(Request $request, TransactionService $service): JsonResponse
+    public function store(PosTransactionStoreRequest $request, TransactionService $service): JsonResponse
     {
-        $data = $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
-            'payment_method' => ['required', 'in:cash,qris,debit'],
-            'paid_amount' => ['nullable', 'integer', 'min:0'],
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'member_id' => ['nullable', 'integer', 'exists:users,id'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'note' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
 
-        $userId = $data['user_id'] ?? $data['member_id'] ?? null;
-        if ($userId !== null) {
-            $isMember = User::whereKey($userId)
-                ->whereHas('role', fn ($r) => $r->where('role_name', Role::MEMBER))
-                ->where('is_active', true)
-                ->exists();
+        $userId = $data['user_id'] ?? null;
 
-            if (! $isMember) {
-                return response()->json(['message' => 'The selected customer must be a member.'], 422);
-            }
-        }
-
-        $notes = $data['notes'] ?? $data['note'] ?? null;
+        $notes = $data['notes'] ?? null;
         if ($notes !== null) {
             $notes = trim($notes);
             if ($notes === '') {
@@ -152,11 +135,9 @@ class PosController extends Controller
         ], 201);
     }
 
-    public function updateOpeningCash(Request $request, ShiftService $shifts): JsonResponse
+    public function updateOpeningCash(OpeningCashRequest $request, ShiftService $shifts): JsonResponse
     {
-        $data = $request->validate([
-            'opening_cash' => ['required', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $cashier = $request->user();
         $shift = $shifts->current($cashier) ?? $shifts->open($cashier);
@@ -169,8 +150,10 @@ class PosController extends Controller
         ]);
     }
 
-    public function closeShift(Request $request, ShiftService $shifts): JsonResponse
+    public function closeShift(CloseShiftRequest $request, ShiftService $shifts): JsonResponse
     {
+        $data = $request->validated();
+
         $cashier = $request->user();
         $shift = $shifts->current($cashier);
 
@@ -178,8 +161,8 @@ class PosController extends Controller
             return response()->json(['message' => 'No active shift found.'], 404);
         }
 
-        $counted = $request->filled('closing_cash_counted')
-            ? (int) $request->input('closing_cash_counted')
+        $counted = array_key_exists('closing_cash_counted', $data) && $data['closing_cash_counted'] !== null
+            ? (int) $data['closing_cash_counted']
             : null;
 
         $shifts->close($shift, $counted);

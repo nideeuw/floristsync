@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Cashier;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\CancelPosTransactionRequest;
 use App\Models\Transaction;
 use App\Services\PosCancellationService;
 use App\Services\ShiftService;
@@ -38,12 +39,9 @@ class CancelTransactionController extends Controller
         ]);
     }
 
-    public function store(Request $request, Transaction $transaction): RedirectResponse
+    public function store(CancelPosTransactionRequest $request, Transaction $transaction): RedirectResponse
     {
-        $data = $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
-            'refund_method' => ['required', 'string', 'in:cash,debit,qris_manual'],
-        ]);
+        $data = $request->validated();
 
         try {
             $this->cancellationService->cancel(

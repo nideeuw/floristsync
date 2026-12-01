@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateOrderStatusRequest;
+use App\Http\Requests\Admin\UpdateTrackingNumberRequest;
 use App\Models\Transaction;
 use App\Services\TransactionService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -62,13 +63,11 @@ class OrderController extends Controller
     }
 
     /** Pickup flow: processing -> ready for pickup -> completed. Delivery: shipped -> completed. */
-    public function updateStatus(Request $request, Transaction $transaction): RedirectResponse
+    public function updateStatus(UpdateOrderStatusRequest $request, Transaction $transaction): RedirectResponse
     {
         $this->ensureOnline($transaction);
 
-        $allowed = $this->service->allowedNextStatuses($transaction);
-
-        $data = $request->validate(['status' => ['required', Rule::in($allowed)]]);
+        $data = $request->validated();
 
         try {
             $this->service->changeStatus($transaction, $data['status']);
@@ -80,11 +79,11 @@ class OrderController extends Controller
     }
 
     /** Delivery flow: enter the courier tracking number (resi). The order becomes "shipped". */
-    public function updateTrackingNumber(Request $request, Transaction $transaction): RedirectResponse
+    public function updateTrackingNumber(UpdateTrackingNumberRequest $request, Transaction $transaction): RedirectResponse
     {
         $this->ensureOnline($transaction);
 
-        $data = $request->validate(['tracking_number' => ['required', 'string', 'max:50']]);
+        $data = $request->validated();
 
         try {
             $this->service->inputTrackingNumber($transaction, $data['tracking_number']);

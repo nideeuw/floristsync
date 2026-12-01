@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StockAdjustmentStoreRequest;
 use App\Models\Product;
-use App\Models\Stock;
 use App\Services\AuditService;
 use App\Services\InventoryService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StockAdjustmentController extends Controller
@@ -25,18 +24,9 @@ class StockAdjustmentController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StockAdjustmentStoreRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'product_id' => ['required', Rule::exists('products', 'id')->where('is_active', true)],
-            'change' => ['required', 'integer', 'between:-100000,100000', 'not_in:0'],
-            'reason' => [
-                Rule::requiredIf(fn () => (int) $request->input('change') < 0),
-                'nullable',
-                Rule::in(array_keys(Stock::REASONS)),
-            ],
-            'notes' => ['required', 'string', 'max:200'],
-        ]);
+        $data = $request->validated();
 
         $product = Product::findOrFail($data['product_id']);
 

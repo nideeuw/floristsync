@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RestockStoreRequest;
 use App\Models\Product;
 use App\Services\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class RestockController extends Controller
@@ -22,13 +22,9 @@ class RestockController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(RestockStoreRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'product_id' => ['required', Rule::exists('products', 'id')->where('is_active', true)],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'notes' => ['nullable', 'string', 'max:200'],
-        ]);
+        $data = $request->validated();
 
         $product = Product::findOrFail($data['product_id']);
 

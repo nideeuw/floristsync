@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StaffIndexRequest;
+use App\Http\Requests\Admin\StaffStoreRequest;
+use App\Http\Requests\Admin\StaffUpdateRequest;
 use App\Models\User;
 use App\Services\StaffService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class StaffController extends Controller implements HasMiddleware
@@ -25,15 +25,10 @@ class StaffController extends Controller implements HasMiddleware
 
     public function __construct(private StaffService $staffService) {}
 
-    public function index(Request $request): View
+    public function index(StaffIndexRequest $request): View
     {
         $roles = $this->staffService->roles();
-
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'role_id' => ['nullable', Rule::in($roles->pluck('id')->all())],
-            'status' => ['nullable', Rule::in(['active', 'inactive'])],
-        ]);
+        $filters = $request->validated();
 
         return view('admin.staff.index', [
             'staff' => $this->staffService->paginate($filters),
@@ -46,15 +41,9 @@ class StaffController extends Controller implements HasMiddleware
         return view('admin.staff.create', ['roles' => $this->staffService->roles()]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StaffStoreRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'role_id' => ['required', Rule::in($this->staffService->roles()->pluck('id')->all())],
-            'password' => ['required', 'confirmed', Password::defaults()],
-        ]);
+        $data = $request->validated();
 
         try {
             $staff = $this->staffService->create($data);
@@ -75,18 +64,11 @@ class StaffController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function update(Request $request, User $staff): RedirectResponse
+    public function update(StaffUpdateRequest $request, User $staff): RedirectResponse
     {
         $this->ensureStaff($staff);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($staff->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'role_id' => ['required', Rule::in($this->staffService->roles()->pluck('id')->all())],
-            'is_active' => ['required', 'boolean'],
-            'password' => ['nullable', 'confirmed', Password::defaults()],
-        ]);
+        $data = $request->validated();
 
         try {
             $this->staffService->update($staff, $data);
