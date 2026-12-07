@@ -38,11 +38,11 @@ $navLinks = [
                 @if ($bellHref)
                 <a href="{{ $bellHref }}"
                     class="relative flex h-11 w-11 items-center justify-center rounded-full border border-blush transition hover:bg-blush {{ request()->routeIs('notifications') ? 'bg-blush' : 'bg-white/70' }}"
-                    aria-label="Notifications, {{ $unreadCount }} unread">
+                    aria-label="Notifications, {{ $unreadCount }} unread" x-data="{ n: {{ (int) $unreadCount }} }" @notifications-changed.window="n = Math.max(0, n + $event.detail)" :aria-label="'Notifications, ' + n + ' unread'">
                     <x-ui.icon name="bell" class="h-5 w-5" />
                     @if ($unreadCount > 0)
-                    <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-petal px-1 text-[11px] font-bold text-ink ring-2 ring-white">
-                        {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                    <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-petal px-1 text-[11px] font-bold text-ink ring-2 ring-white" x-show="n > 0">
+                        <span x-text="n > 99 ? '99+' : n">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
                     </span>
                     @endif
                 </a>

@@ -24,7 +24,7 @@
 @else
     <div class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-blush px-5 py-3">
-            <span class="text-sm text-ink/70">{{ $unread }} unread</span>
+            <span class="text-sm text-ink/70" x-data="{ n: {{ (int) $unread }} }" @notifications-changed.window="n = Math.max(0, n + $event.detail)" x-text="n + ' unread'">{{ $unread }} unread</span>
 
             @if ($unread > 0)
                 <form method="POST" action="{{ route($prefix . 'notifications.read-all') }}">
@@ -62,7 +62,7 @@
                         unread: {{ $isUnread ? 'true' : 'false' }},
                         markRead() {
                             if (! this.unread) return;
-                            this.unread = false;
+                            this.unread = false; window.dispatchEvent(new CustomEvent('notifications-changed', { detail: -1 }));
                             fetch(@js($readUrl), {
                                 method: 'PATCH',
                                 headers: {
@@ -70,7 +70,7 @@
                                     'Accept': 'application/json',
                                     'X-Requested-With': 'XMLHttpRequest',
                                 },
-                            }).catch(() => { this.unread = true; });
+                            }).catch(() => { this.unread = true; window.dispatchEvent(new CustomEvent('notifications-changed', { detail: 1 })); });
                         },
                         toggle() {
                             this.open = ! this.open;
