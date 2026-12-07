@@ -30,12 +30,11 @@ use App\Http\Controllers\Customer\CatalogController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\HomeController;
 use App\Http\Controllers\Customer\TrackController;
+use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Role;
-use App\Services\AreaHomeService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // =====================================================================
@@ -50,9 +49,7 @@ Route::post('/cart/{product}', [CartController::class, 'add'])->name('cart.add')
 Route::patch('/cart/{product}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/cart/{product}', [CartController::class, 'remove'])->name('cart.remove');
 
-Route::get('/dashboard', function (Request $request, AreaHomeService $home) {
-    return redirect()->route($home->routeFor($request->user()));
-})->middleware('auth')->name('dashboard');
+Route::get('/dashboard', DashboardRedirectController::class)->middleware('auth')->name('dashboard');
 
 // Members only
 Route::middleware(['auth', 'role:'.Role::MEMBER])->group(function () {
