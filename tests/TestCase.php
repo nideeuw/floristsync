@@ -14,6 +14,17 @@ abstract class TestCase extends BaseTestCase
     {
         parent::refreshApplication();
 
+        // Every S3 disk (the Supabase photo bucket) becomes a local folder in tests,
+        // so a test that forgets Storage::fake() can never upload to the real bucket.
+        foreach (config('filesystems.disks') as $name => $disk) {
+            if (($disk['driver'] ?? null) === 's3') {
+                config(["filesystems.disks.{$name}" => [
+                    'driver' => 'local',
+                    'root' => storage_path('framework/testing/disks/'.$name),
+                ]]);
+            }
+        }
+
         $connection = config('database.default');
         $database   = (string) config("database.connections.{$connection}.database");
 
