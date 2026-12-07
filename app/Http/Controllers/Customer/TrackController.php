@@ -51,7 +51,34 @@ class TrackController extends Controller
         ]);
     }
 
-    public function pay(Request $request, Transaction $transaction, TransactionService $transactions): View|RedirectResponse
+    public function pay(Request $request, Transaction $transaction): View|RedirectResponse
+    {
+        Gate::authorize('pay', $transaction);
+
+        if ($transaction->status !== Transaction::PENDING_PAYMENT) {
+            return redirect()->route('track')->with('error', 'This order is not waiting for payment.');
+        }
+
+        $transaction->loadMissing('details.product', 'payment', 'user');
+
+        if (! $transaction->canResumePayment()) {
+            return redirect()->route('track')->with('error', 'This order can no longer be paid. Please place a new order.');
+        }
+
+        if (! $transaction->payment || ! $transaction->payment->midtrans_order_id) {
+            return redirect()->route('track')->with('error', 'Payment data for this order was not found.');
+        }
+
+        return view('customer.payment', [
+            'transaction' => $transaction,
+            'snapToken' => $transaction->payment?->snap_token,
+            'initialState' => app(\App\Services\CustomerPaymentService::class)->getInitialState($transaction),
+            'clientKey' => config('services.midtrans.client_key'),
+            'isProduction' => (bool) config('services.midtrans.is_production'),
+        ]);
+    }
+
+    public function resume(Request $request, Transaction $transaction, TransactionService $transactions): RedirectResponse
     {
         Gate::authorize('pay', $transaction);
 
@@ -78,13 +105,7 @@ class TrackController extends Controller
                 );
         }
 
-        return view('customer.payment', [
-            'transaction' => $transaction,
-            'snapToken' => $transaction->payment?->snap_token,
-            'initialState' => app(\App\Services\CustomerPaymentService::class)->getInitialState($transaction),
-            'clientKey' => config('services.midtrans.client_key'),
-            'isProduction' => (bool) config('services.midtrans.is_production'),
-        ]);
+        return redirect()->route('track.pay', $transaction);
     }
 
     public function received(Request $request, Transaction $transaction, TransactionService $transactions): RedirectResponse

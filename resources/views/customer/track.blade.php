@@ -53,7 +53,7 @@
                             class="btn-primary">{{ $isSelected ? 'Hide status' : 'View status' }}</a>
 
                         @if ($order->canResumePayment())
-                        <a href="{{ route('track.pay', $order) }}" class="btn-primary">Pay now</a>
+                        <form method="POST" action="{{ route('track.pay.resume', $order) }}" class="inline">@csrf<button type="submit" class="btn-primary">Pay now</button></form>
                         <span class="text-xs text-ink/60">Pay before {{ $order->paymentDeadline()->format('H:i') }}</span>
                         @endif
 

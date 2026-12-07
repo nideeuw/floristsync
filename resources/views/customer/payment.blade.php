@@ -365,7 +365,8 @@
 
                     try {
                         const res = await fetch(`/api/customer/orders/${this.transactionId}/payment-status`, {
-                            headers: { 'Accept': 'application/json' },
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken },
                         });
 
                         if (!res.ok) return;

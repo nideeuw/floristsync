@@ -74,6 +74,9 @@ Route::middleware(['auth', 'role:'.Role::MEMBER])->group(function () {
     Route::get('/track/{transaction}/pay', [TrackController::class, 'pay'])
         ->middleware('menu.perm:track')->name('track.pay');
 
+    Route::post('/track/{transaction}/pay', [TrackController::class, 'resume'])
+        ->middleware('menu.perm:track,edit')->name('track.pay.resume');
+
     Route::post('/track/{transaction}/cancel', [CancelOrderController::class, 'store'])
         ->middleware('menu.perm:track,edit')->name('track.cancel');
 
