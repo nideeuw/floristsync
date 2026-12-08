@@ -56,31 +56,6 @@ $panel = $dark
 
     <x-copyright class="relative text-xs {{ $dark ? 'text-cream/40' : 'text-ink/40' }}" />
 
-    <script>
-        (function () {
-            var lines = ['Every bouquet starts at the counter.', 'Fresh stems, careful hands.', 'A little ribbon makes it a gift.', 'Smile first, then ring it up.'];
-            var el = document.getElementById('fsQuote');
-            var dots = document.querySelectorAll('[data-fsq-dot]');
-            var i = 0;
-            function mark(n) { dots.forEach(function (d, k) { d.classList.toggle('is-active', k === n); }); }
-            mark(0);
-            setInterval(function () {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(-10px)';
-                setTimeout(function () {
-                    i = (i + 1) % lines.length;
-                    el.textContent = lines[i];
-                    el.style.transition = 'none';
-                    el.style.transform = 'translateY(10px)';
-                    void el.offsetWidth;
-                    el.style.transition = '';
-                    el.style.opacity = '1';
-                    el.style.transform = 'translateY(0)';
-                    mark(i);
-                }, 600);
-            }, 5500);
-        })();
-    </script>
 </aside>
 
 @else

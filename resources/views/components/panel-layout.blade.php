@@ -81,7 +81,7 @@
     x-on:keydown.escape.window="mobileOpen = false">
 
     {{-- Restore the desktop sidebar state before the first paint (no flash) --}}
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         try { if (localStorage.getItem('fs.sidebar') === '1') { document.documentElement.classList.add('fs-collapsed'); } } catch (e) {}
     </script>
 

@@ -65,7 +65,7 @@
                 {{-- Action Buttons --}}
                 <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                     @if ($isExpired)
-                        <button type="button" onclick="window.location.reload()" class="btn-primary">
+                        <button type="button" data-action="reload" class="btn-primary">
                             <x-ui.icon name="refresh-cw" class="h-4 w-4" />
                             Refresh Page
                         </button>
@@ -76,7 +76,7 @@
                         </a>
                     @endif
 
-                    <button type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{{ $homeRoute }}'; }"
+                    <button type="button" data-action="go-back" data-home="{{ $homeRoute }}"
                         class="btn-outline">
                         Go Back
                     </button>

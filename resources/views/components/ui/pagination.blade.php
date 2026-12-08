@@ -58,7 +58,7 @@
                 <label class="flex items-center gap-2 text-sm text-ink/70">
                     Show
                     <select aria-label="Entries per page" class="input !w-auto !py-1.5"
-                        onchange="const u = new URL(window.location.href); u.searchParams.set('per_page', this.value); u.searchParams.delete('page'); window.location.href = u.toString();">
+                        data-action="per-page">
                         @foreach ($sizeOptions as $size)
                             <option value="{{ $size }}" @selected($paginator->perPage() === $size)>{{ $size }}</option>
                         @endforeach
