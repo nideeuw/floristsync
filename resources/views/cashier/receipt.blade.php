@@ -15,7 +15,7 @@ $storePhone = $storePhone ?? null;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $isValid ? 'Receipt ' . $transaction->order_number : 'Receipt Unavailable' }}</title>
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @media print {
             @page {
@@ -155,7 +155,7 @@ $storePhone = $storePhone ?? null;
 
     {{-- Screen-only action buttons --}}
     <div class="no-print mx-auto mt-4 flex w-80 max-w-[80mm] gap-2 print:hidden">
-        <button type="button" onclick="window.print()" class="btn-primary flex-1 py-2 text-center text-xs font-semibold">Print Receipt</button>
+        <button type="button" data-action="print" class="btn-primary flex-1 py-2 text-center text-xs font-semibold">Print Receipt</button>
         <a href="{{ route('cashier.pos') }}" class="btn-outline flex-1 py-2 text-center text-xs font-semibold">Back to POS</a>
     </div>
     @endif

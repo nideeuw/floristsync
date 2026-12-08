@@ -20,7 +20,7 @@ $isDelivery = $transaction->isDelivery();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $isValid ? 'Invoice ' . $transaction->order_number : 'Invoice Unavailable' }}</title>
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @media print {
             @page {
@@ -118,7 +118,7 @@ $isDelivery = $transaction->isDelivery();
             <span>Back to Order</span>
         </a>
         <div class="flex items-center gap-3">
-            <button type="button" onclick="window.print()"
+            <button type="button" data-action="print"
                 class="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold shadow-sm">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

@@ -22,7 +22,7 @@
         <div class="card p-5">
             <h2 class="mb-3 font-semibold">Online vs POS revenue (last {{ $days }} days)</h2>
             @if (array_sum($channels['data']) > 0)
-            <div class="h-64"><canvas id="channelChart"></canvas></div>
+            <div class="h-64"><canvas id="channelChart" data-chart="{{ json_encode($channels) }}"></canvas></div>
             @else
             <p class="py-16 text-center text-sm text-gray-500">No sales in this period.</p>
             @endif
@@ -31,7 +31,7 @@
         <div class="card p-5">
             <h2 class="mb-3 font-semibold">Payment methods (last {{ $days }} days)</h2>
             @if ($paymentMethods->isNotEmpty())
-            <div class="h-64"><canvas id="paymentChart"></canvas></div>
+            <div class="h-64"><canvas id="paymentChart" data-chart="{{ json_encode($paymentMethods) }}"></canvas></div>
             @else
             <p class="py-16 text-center text-sm text-gray-500">No sales in this period.</p>
             @endif
@@ -112,59 +112,4 @@
         </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const colors = ['#7E8C69', '#F6B0BB', '#9CAD8C', '#F1C8CB', '#374030'];
-            const rupiah = (v) => 'Rp ' + new Intl.NumberFormat('id-ID').format(v);
-            const base = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } },
-            };
-
-            const channelCanvas = document.getElementById('channelChart');
-            if (channelCanvas) {
-                const channels = @json($channels);
-
-                new Chart(channelCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: channels.labels,
-                        datasets: [{ data: channels.data, backgroundColor: ['#7E8C69', '#F6B0BB'] }],
-                    },
-                    options: {
-                        ...base,
-                        plugins: {
-                            ...base.plugins,
-                            tooltip: { callbacks: { label: (ctx) => ' ' + ctx.label + ': ' + rupiah(ctx.parsed) } },
-                        },
-                    },
-                });
-            }
-
-            const paymentCanvas = document.getElementById('paymentChart');
-            if (paymentCanvas) {
-                const methods = @json($paymentMethods);
-
-                new Chart(paymentCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: methods.map((m) => m.label),
-                        datasets: [{ data: methods.map((m) => m.orders), backgroundColor: colors }],
-                    },
-                    options: {
-                        ...base,
-                        plugins: {
-                            ...base.plugins,
-                            tooltip: {
-                                callbacks: {
-                                    label: (ctx) => ' ' + ctx.label + ': ' + ctx.parsed + ' orders (' + rupiah(methods[ctx.dataIndex].revenue) + ')',
-                                },
-                            },
-                        },
-                    },
-                });
-            }
-        });
-    </script>
 </x-staff-layout>

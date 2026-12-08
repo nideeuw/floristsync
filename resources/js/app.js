@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import './motion';
+import './page-actions';
 
 window.Alpine = Alpine;
 
@@ -8,6 +9,10 @@ window.Alpine = Alpine;
 const lazyComponents = [
     { name: 'pos', selector: '[x-data="pos"]', load: () => import('./pos') },
     { name: 'locationPicker', selector: '[x-data^="locationPicker("]', load: () => import('./location-picker') },
+    { name: 'customerPayment', selector: '[x-data^="customerPayment("]', load: () => import('./customer-payment') },
+    { name: 'checkout', selector: '[x-data^="checkout("]', load: () => import('./checkout') },
+    { name: 'cartView', selector: '[x-data^="cartView("]', load: () => import('./cart-view') },
+    { name: 'profileDestination', selector: '[x-data^="profileDestination("]', load: () => import('./profile-destination') },
 ];
 
 const registerLazyComponents = async () => {
@@ -50,3 +55,13 @@ const initReveal = () => {
 };
 
 initReveal();
+
+// Page scripts that used to be inline <script> blocks. Each one loads only where its markup exists.
+const pageModules = [
+    { selector: '#fsQuote', load: () => import('./login-quotes') },
+    { selector: '#revenueChart, #channelChart, #paymentChart', load: () => import('./dashboard-charts') },
+];
+
+pageModules
+    .filter(({ selector }) => document.querySelector(selector))
+    .forEach(({ load }) => load().catch((error) => console.error('Could not load a page script.', error)));
