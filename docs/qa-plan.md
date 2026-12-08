@@ -13,7 +13,7 @@ Covers only what exists in the code today. Reading time: about ten minutes.
 
 - Start from migrate:fresh. Do not run a plain db:seed twice (DummyDataSeeder creates categories with create). DemoDataSeeder alone is safe to run twice.
 - Plain "php artisan migrate:fresh --seed" also works but adds 60 random orders from DummyOrdersSeeder. Run DemoDataSeeder after it if you want the named demo orders below.
-- .env needs MySQL (DB_*) and Midtrans Sandbox keys (MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY, MIDTRANS_IS_PRODUCTION=false). RajaOngkir keys are only needed for delivery orders, so use Pickup in the demo.
+- .env needs PostgreSQL (DB_CONNECTION=pgsql, DB_*) and Midtrans Sandbox keys (MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY, MIDTRANS_IS_PRODUCTION=false). RajaOngkir keys are only needed for delivery orders, so use Pickup in the demo.
 
 ### Accounts (password for all: password)
 
@@ -138,7 +138,7 @@ Use /admin/products (admin_inventory) to read stock before and after each case.
 
     composer test
 
-- It clears the config cache and runs php artisan test on in-memory SQLite (phpunit.xml). It does not touch the MySQL demo data.
+- It clears the config cache and runs php artisan test on in-memory SQLite (phpunit.xml). It does not touch the PostgreSQL demo data.
 - One file: php artisan test --filter=PaymentReversalRefundTest
 - Money tests by name: CheckoutStockTest, PaymentWebhookTest, PaymentReversalRefundTest, LatePaymentRefundTest, OrderCancellationRequestTest, AdminOrderCancellationTest, PosCancellationTest.
 - Access tests: RouteAccessControlTest, MenuRouteConsistencyTest.

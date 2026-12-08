@@ -1,8 +1,18 @@
 # Schedule and risks
 
-Status as of 18 October 2026. All feature tasks (K1 to K10, D1, D2) are done. What is left is testing and fixing bugs until Milestone 2 (Week 12). No new feature tasks.
+Status as of 8 December 2026. Milestone 3 is in progress. The table below lists the Milestone 3 items that touch these docs.
 
-## Plan Week 9 to Week 12
+Status as of 18 October 2026 (Milestone 2 plan). All feature tasks (K1 to K10, D1, D2) are done. What is left is testing and fixing bugs until Milestone 2 (Week 12). No new feature tasks.
+
+## Milestone 3 items that touch these docs
+
+| Task | Status | Note |
+|---|---|---|
+| M3-0 | Done | Already part of the Before numbers in docs/lighthouse.md |
+| M3-10 | Open | Selenium tests. Fills the Selenium tests section in README.md and the Selenium table in docs/lighthouse.md |
+| M3-11 | In progress | README, QA plan, Lighthouse results, schedule and risks |
+
+## Plan Week 9 to Week 12 (Milestone 2)
 
 | Week | Focus | What to do | Blocks demo |
 |---|---|---|---|
@@ -20,6 +30,7 @@ Status as of 18 October 2026. All feature tasks (K1 to K10, D1, D2) are done. Wh
 | RajaOngkir keys missing or expired | Delivery orders get no shipping cost | nida | Use Pickup in the demo. Show delivery with the seeded demo orders only |
 | Demo stock data wrong or seeded twice | Wrong stock, duplicate categories, no low stock alert | justin | Start from migrate:fresh. Do not run plain db:seed twice. DemoDataSeeder alone is safe to run twice. Check /admin/products before the demo |
 | Tests fail again after a fix | Demo not safe to run | all | Run composer test before every merge to development |
+| Render free tier sleeps when idle | The scheduler runs in the same container, so it stops while the service sleeps. The only scheduled task is queue:work every minute, so queued jobs wait until the next request wakes the instance. The first request after sleep is slow | all | Open the deployed app a few minutes before any demo or test run and check that it responds. If it is still cold, run the key flows locally. For always-on use, move to a paid instance or add an external uptime ping |
 
 ## Decisions already made
 
