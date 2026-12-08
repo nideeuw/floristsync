@@ -2,6 +2,7 @@
 
 Pages: home, catalog, product detail, login. Mobile emulation (Lighthouse default), median of 3 runs.
 Both passes use a production build: `npm run build`, `APP_DEBUG=false`, no `public\hot` file.
+All runs are local with php artisan serve. The Apache config in the Docker image adds gzip and long cache headers for /build, and php artisan serve does not, so these numbers are a local baseline and not the numbers of the deployed app.
 
 ## How to measure
 
@@ -10,9 +11,11 @@ Both passes use a production build: `npm run build`, `APP_DEBUG=false`, no `publ
 3. Run `npm run build`. Delete `public\hot` if it exists.
 4. Run `php artisan serve` in one terminal.
 5. In a second terminal run `npx --yes @lhci/cli autorun --config=lighthouserc.json`.
-6. BEFORE: do steps 2 to 5 on the commit before this change. AFTER: repeat on this change. Fill in the tables below.
+6. BEFORE: do steps 2 to 5 on the commit before this change. This Before already includes M3-0. AFTER: repeat on this change. Fill in the tables below.
 
-## Before
+## Before (already includes M3-0)
+
+Measured on the commit before this change. M3-0 is already part of these numbers, so they are not the numbers from before M3-0.
 
 | Page | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|---|
@@ -29,3 +32,14 @@ Both passes use a production build: `npm run build`, `APP_DEBUG=false`, no `publ
 | Catalog | 58 | 92 | 75 | 100 | 9.30 s | 0.000 | 0 ms |
 | Product detail | 59 | 91 | 75 | 100 | 7.69 s | 0.000 | 2 ms |
 | Login | 65 | 95 | 75 | 92 | 5.74 s | 0.000 | 0 ms |
+
+## After Selenium (M3-10)
+
+Filled by M3-10. Same pages and metrics as above.
+
+| Page | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| Home | | | | | | | |
+| Catalog | | | | | | | |
+| Product detail | | | | | | | |
+| Login | | | | | | | |
