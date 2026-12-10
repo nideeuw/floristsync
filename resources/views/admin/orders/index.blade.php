@@ -39,7 +39,7 @@ $current = (string) request('status', '');
         </select>
 
         <div class="flex gap-2">
-            <button class="btn-primary">Filter</button>
+            <button class="btn-primary" data-testid="orders-filter">Filter</button>
             <a href="{{ route('admin.orders') }}" class="btn-outline">Reset</a>
         </div>
     </form>
@@ -57,7 +57,7 @@ $current = (string) request('status', '');
 
         <x-slot:body>
             @forelse ($orders as $order)
-            <tr>
+            <tr data-testid="order-row-{{ $order->order_number }}">
                 <td class="font-mono text-xs">{{ $order->order_number }}</td>
                 <td class="whitespace-nowrap">{{ \Carbon\Carbon::parse($order->created_on)->format('d M Y, H:i') }}</td>
                 <td>
@@ -77,7 +77,7 @@ $current = (string) request('status', '');
                 <td class="whitespace-nowrap">{{ rupiah($order->total) }}</td>
                 <td><x-status-badge :status="$order->status" /></td>
                 <td class="text-right">
-                    <a href="{{ route('admin.orders.show', $order) }}" class="font-semibold text-moss hover:underline">
+                    <a href="{{ route('admin.orders.show', $order) }}" data-testid="order-open-{{ $order->order_number }}" class="font-semibold text-moss hover:underline">
                         {{ $order->status === 'processing' ? 'Process' : 'View' }}
                     </a>
                 </td>

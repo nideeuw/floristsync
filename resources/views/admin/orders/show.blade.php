@@ -174,8 +174,8 @@ $stepIndex = [
                     @csrf
                     @method('PATCH')
                     <label class="block text-sm font-medium">Tracking number (resi)</label>
-                    <input name="tracking_number" required class="input" placeholder="e.g. JNE1234567890">
-                    <button class="btn-primary w-full">Save &amp; mark as shipped</button>
+                    <input name="tracking_number" required class="input" data-testid="tracking-number" placeholder="e.g. JNE1234567890">
+                    <button class="btn-primary w-full" data-testid="tracking-submit">Save &amp; mark as shipped</button>
                 </form>
 
                 @elseif ($transaction->status === 'processing')
@@ -184,7 +184,7 @@ $stepIndex = [
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="ready_for_pickup">
-                    <button class="btn-primary w-full">Mark as ready for pickup</button>
+                    <button class="btn-primary w-full" data-testid="order-mark-ready">Mark as ready for pickup</button>
                 </form>
 
                 @elseif ($transaction->status === 'ready_for_pickup')
@@ -193,7 +193,7 @@ $stepIndex = [
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="completed">
-                    <button class="btn-primary w-full">Mark as picked up (completed)</button>
+                    <button class="btn-primary w-full" data-testid="order-mark-picked-up">Mark as picked up (completed)</button>
                 </form>
 
                 @elseif ($transaction->status === 'shipped')
@@ -202,11 +202,11 @@ $stepIndex = [
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="completed">
-                    <button class="btn-primary w-full">Mark as delivered (completed)</button>
+                    <button class="btn-primary w-full" data-testid="order-mark-delivered">Mark as delivered (completed)</button>
                 </form>
 
                 @else
-                <p class="text-sm text-gray-500">No further actions.</p>
+                <p class="text-sm text-gray-500" data-testid="order-no-actions">No further actions.</p>
                 @endif
             </div>
         </div>
