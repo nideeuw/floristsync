@@ -43,7 +43,7 @@
 
         <x-slot:body>
             @forelse ($staff as $member)
-            <tr>
+            <tr data-testid="staff-row-{{ $member->id }}">
                 <td>
                     <div class="font-semibold">{{ $member->name }}</div>
                     @if ($member->phone)
@@ -61,17 +61,17 @@
                 </td>
                 <td class="text-right">
                     <div class="flex items-center justify-end gap-3">
-                        <a href="{{ route('admin.staff.edit', $member) }}" class="font-semibold text-moss hover:underline">Edit</a>
+                        <a href="{{ route('admin.staff.edit', $member) }}" data-testid="staff-edit-{{ $member->id }}" class="font-semibold text-moss hover:underline">Edit</a>
 
                         @if ($member->is_active)
-                        <form method="POST" action="{{ route('admin.staff.destroy', $member) }}"
+                        <form method="POST" action="{{ route('admin.staff.destroy', $member) }}" data-live
                             data-confirm="Deactivate {{ $member->name }}? They will no longer be able to log in."
                             data-confirm-title="Deactivate staff account"
                             data-confirm-label="Deactivate"
                             data-confirm-tone="danger">
                             @csrf
                             @method('DELETE')
-                            <button class="font-semibold text-red-600 hover:underline">Deactivate</button>
+                            <button class="font-semibold text-red-600 hover:underline" data-testid="staff-deactivate-{{ $member->id }}">Deactivate</button>
                         </form>
                         @endif
                     </div>

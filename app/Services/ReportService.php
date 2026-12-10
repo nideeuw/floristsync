@@ -89,15 +89,17 @@ class ReportService
 
     public function paymentMethodShare(Carbon $from, Carbon $to): Collection
     {
-        return Transaction::successful()
-            ->whereBetween(DB::raw($this->reportDaySql('transactions')), [$from, $to])
-            ->with('payment')
+        return DB::table('transactions as t')
+            ->leftJoin('payments as p', 'p.id', '=', DB::raw('(SELECT MAX(lp.id) FROM payments lp WHERE lp.transaction_id = t.id)'))
+            ->whereNotIn('t.status', [Transaction::PENDING_PAYMENT, Transaction::CANCELLED])
+            ->whereBetween(DB::raw($this->reportDaySql('t')), [$from, $to])
+            ->selectRaw('p.payment_method, COUNT(*) as orders, SUM(t.total - COALESCE(t.shipping_cost, 0)) as revenue')
+            ->groupBy('p.payment_method')
             ->get()
-            ->groupBy(fn (Transaction $transaction) => strtoupper(str_replace('_', ' ', $transaction->payment?->payment_method ?? 'unknown')))
-            ->map(fn (Collection $rows, string $label) => [
-                'label' => $label,
-                'orders' => $rows->count(),
-                'revenue' => (int) $rows->sum(fn (Transaction $transaction) => (int) $transaction->total - (int) ($transaction->shipping_cost ?? 0)),
+            ->map(fn (object $row) => [
+                'label' => strtoupper(str_replace('_', ' ', $row->payment_method ?? 'unknown')),
+                'orders' => (int) $row->orders,
+                'revenue' => (int) $row->revenue,
             ])
             ->sortByDesc('orders')
             ->values();

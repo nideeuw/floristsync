@@ -6,6 +6,7 @@ use App\Exports\ReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Services\CategoryService;
 use App\Services\ReportService;
 use App\Services\SettingService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
 {
-    public function index(Request $request, ReportService $reports): View
+    public function index(Request $request, ReportService $reports, CategoryService $categories): View
     {
         $f = $this->filters($request);
 
@@ -31,7 +32,7 @@ class ReportController extends Controller
             'columns' => ReportService::columns($f['tab']),
             'cards' => $cards,
             'rows' => $rows,
-            'categories' => Category::where('is_active', true)->orderBy('category_name')->get(['id', 'category_name']),
+            'categories' => $categories->options(),
             'params' => $this->params($f),
         ]);
     }

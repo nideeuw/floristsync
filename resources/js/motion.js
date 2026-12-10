@@ -36,14 +36,14 @@ bar.id = 'fs-progress';
 document.body.appendChild(bar);
 
 let barTimer;
-const startBar = () => {
+export const startBar = () => {
     clearTimeout(barTimer);
     bar.style.opacity = '1';
     bar.style.width = '0';
     requestAnimationFrame(() => { bar.style.width = '75%'; });
     barTimer = setTimeout(resetBar, 10000);
 };
-const resetBar = () => {
+export const resetBar = () => {
     bar.style.opacity = '0';
     setTimeout(() => { bar.style.width = '0'; }, 300);
 };
@@ -75,15 +75,15 @@ document.addEventListener('submit', (e) => {
 
         form.dataset.fsBusy = '1';
         const btn = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
-        if (btn && btn.matches('.btn-primary, .btn-secondary, .btn-outline, .btn-light')) {
-            btn.classList.add('is-loading');
+        if (btn) {
+            btn.classList.add(btn.matches('.btn-primary, .btn-secondary, .btn-outline, .btn-light') ? 'is-loading' : 'is-busy');
         }
         startBar();
 
         // jaga-jaga untuk form yang mengunduh file (halaman tidak berpindah)
         setTimeout(() => {
             delete form.dataset.fsBusy;
-            if (btn) btn.classList.remove('is-loading');
+            if (btn) btn.classList.remove('is-loading', 'is-busy');
         }, 10000);
     }, 0);
 });
@@ -92,6 +92,6 @@ window.addEventListener('pageshow', (e) => {
     resetBar();
     if (e.persisted) {
         document.querySelectorAll('[data-fs-busy]').forEach((f) => { delete f.dataset.fsBusy; });
-        document.querySelectorAll('.is-loading').forEach((b) => b.classList.remove('is-loading'));
+        document.querySelectorAll('.is-loading, .is-busy').forEach((b) => b.classList.remove('is-loading', 'is-busy'));
     }
 });

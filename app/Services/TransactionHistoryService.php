@@ -6,7 +6,9 @@ use App\Models\Payment;
 use App\Models\Transaction;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class TransactionHistoryService
 {
@@ -24,11 +26,13 @@ class TransactionHistoryService
 
     public function paymentMethods(): Collection
     {
-        return Payment::query()
+        // Only fills the filter select, so a new method may show up a few minutes late.
+        return collect(Cache::remember('transactions.payment_methods', 300, fn () => Payment::query()
             ->whereNotNull('payment_method')
             ->distinct()
             ->orderBy('payment_method')
-            ->pluck('payment_method');
+            ->pluck('payment_method')
+            ->all()));
     }
 
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
@@ -42,8 +46,8 @@ class TransactionHistoryService
                 'payment',
                 fn (Builder $p) => $p->where('payment_method', $value)
             ))
-            ->when($filters['from'] ?? null, fn (Builder $q, $value) => $q->whereDate('created_on', '>=', $value))
-            ->when($filters['to'] ?? null, fn (Builder $q, $value) => $q->whereDate('created_on', '<=', $value))
+            ->when($filters['from'] ?? null, fn (Builder $q, $value) => $q->where('created_on', '>=', Carbon::parse($value)->startOfDay()))
+            ->when($filters['to'] ?? null, fn (Builder $q, $value) => $q->where('created_on', '<=', Carbon::parse($value)->endOfDay()))
             ->when($filters['q'] ?? null, fn (Builder $q, $value) => $this->search($q, trim($value)))
             ->orderByDesc('created_on')
             ->orderByDesc('id')

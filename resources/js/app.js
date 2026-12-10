@@ -62,6 +62,9 @@ const pageModules = [
     { selector: '#revenueChart, #channelChart, #paymentChart', load: () => import('./dashboard-charts') },
 ];
 
-pageModules
+const loadPageModules = () => pageModules
     .filter(({ selector }) => document.querySelector(selector))
     .forEach(({ load }) => load().catch((error) => console.error('Could not load a page script.', error)));
+
+loadPageModules();
+document.addEventListener('live:updated', loadPageModules);

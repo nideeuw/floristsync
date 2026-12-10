@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pos\CloseShiftRequest;
 use App\Http\Requests\Pos\OpeningCashRequest;
 use App\Http\Requests\Pos\PosTransactionStoreRequest;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\CategoryService;
 use App\Services\ShiftService;
 use App\Services\TransactionService;
 use DomainException;
@@ -20,10 +20,10 @@ use Illuminate\Http\Request;
 class PosController extends Controller
 {
     /** Polled by the POS page to refresh stock without reloading. */
-    public function products(): JsonResponse
+    public function products(CategoryService $categories): JsonResponse
     {
         return response()->json([
-            'categories' => Category::active()->orderBy('category_name')->get(['id', 'category_name']),
+            'categories' => $categories->options(),
             'data' => Product::available()->join('view_stock', 'view_stock.product_id', '=', 'products.id')->orderBy('products.product_name')
                 ->get(['products.id', 'products.category_id', 'products.product_name', 'products.price', 'products.image', 'view_stock.stock']),
         ]);

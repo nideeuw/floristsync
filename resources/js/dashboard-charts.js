@@ -79,7 +79,13 @@ const drawRevenueAndCategories = async () => {
     const headers = { Accept: 'application/json' };
     const days = revenueCanvas.dataset.days || '7';
 
-    const revenue = await (await fetch('/api/dashboard/revenue?days=' + encodeURIComponent(days), { headers })).json();
+    const load = async (url) => (await fetch(url, { headers })).json();
+
+    // Both at once: the second chart does not wait for the first one.
+    const [revenue, categories] = await Promise.all([
+        load('/api/dashboard/revenue?days=' + encodeURIComponent(days)),
+        load('/api/dashboard/top-categories'),
+    ]);
 
     new Chart(revenueCanvas, {
         type: 'bar',
@@ -98,8 +104,6 @@ const drawRevenueAndCategories = async () => {
             scales: { y: { ticks: { callback: rupiah } } },
         },
     });
-
-    const categories = await (await fetch('/api/dashboard/top-categories', { headers })).json();
 
     new Chart(categoryCanvas, {
         type: 'doughnut',
@@ -123,6 +127,12 @@ const run = () => {
     drawPayment();
     drawRevenueAndCategories().catch((error) => console.error('Could not draw the dashboard charts.', error));
 };
+
+// The canvases are new after a reload-free update (see live.js).
+document.addEventListener('live:updated', () => {
+    Object.values(Chart.instances).forEach((chart) => chart.destroy());
+    run();
+});
 
 // Same timing as the old DOMContentLoaded inline script: after every module on the page has run.
 if (document.readyState === 'complete') {

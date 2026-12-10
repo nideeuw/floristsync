@@ -118,7 +118,7 @@
                 </button>
             </div>
 
-            <x-nav.sidebar :menus="$menus" class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-2" />
+            <x-nav.sidebar :menus="$menus" data-live-region="menu" class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-2" />
         </aside>
 
         {{-- Tooltip for the collapsed rail (the sidebar clips overflow, so it is drawn fixed) --}}
@@ -190,11 +190,11 @@
 
             {{-- Page --}}
             @if ($fixed)
-                <main class="min-h-0 flex-1 overflow-hidden px-3 pb-3 sm:px-4">
+                <main data-live-region="main" class="min-h-0 flex-1 overflow-hidden px-3 pb-3 sm:px-4">
                     {{ $slot }}
                 </main>
             @else
-                <main class="fs-page min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+                <main data-live-region="main" class="fs-page min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
                     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
                         <div class="min-w-0">
                             <nav aria-label="Breadcrumb" class="mb-1 flex flex-wrap items-center gap-1 text-xs text-ink/60">

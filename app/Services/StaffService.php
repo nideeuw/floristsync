@@ -20,11 +20,12 @@ class StaffService
 
     public function roles(): Collection
     {
-        return Role::query()
+        // The form request and the controller share this instance (see AppServiceProvider), so it runs once.
+        return once(fn () => Role::query()
             ->whereIn('role_name', self::ROLES)
             ->where('is_active', true)
             ->orderBy('role_name')
-            ->get();
+            ->get());
     }
 
     public function manages(User $user): bool

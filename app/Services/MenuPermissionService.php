@@ -35,7 +35,7 @@ class MenuPermissionService
 
     public function menuTree(int $roleId, string $moduleGroup): Collection
     {
-        $tree = Cache::remember(
+        $tree = Cache::memo()->remember(
             "menu_tree_{$roleId}_{$moduleGroup}",
             self::CACHE_TTL,
             fn() => $this->buildTree($roleId, $moduleGroup)
@@ -50,30 +50,17 @@ class MenuPermissionService
 
     public function can(int $roleId, string $urlLink, string $permission): bool
     {
-        return Cache::remember(
-            "menu_can_{$roleId}_{$urlLink}_{$permission}",
-            self::CACHE_TTL,
-            fn() => $this->queryPermission($roleId, $urlLink, $permission)
-        );
+        return $this->permissions($roleId)[$urlLink]['is_'.$permission] ?? false;
     }
 
     public function permissionFor(int $roleId, string $urlLink): ?array
     {
-        return Cache::remember(
-            "menu_perm_row_{$roleId}_{$urlLink}",
-            self::CACHE_TTL,
-            fn() => MenuPermission::query()
-                ->whereHas('menu', fn($q) => $q->where('url_link', $urlLink)->where('is_active', true))
-                ->where('role_id', $roleId)
-                ->where('is_active', true)
-                ->first()
-                ?->only(self::PERMISSION_FIELDS)
-        );
+        return $this->permissions($roleId)[$urlLink] ?? null;
     }
 
     public static function flushCache(?int $roleId = null): void
     {
-        Cache::flush();
+        Cache::memo()->flush();
     }
 
     private function buildTree(int $roleId, string $moduleGroup): array
@@ -113,19 +100,24 @@ class MenuPermissionService
             ->all();
     }
 
-    private function queryPermission(int $roleId, string $urlLink, string $permission): bool
+    /**
+     * Every permission of a role in one cache entry, read once per request.
+     *
+     * @return array<string, array<string, bool>> keyed by url_link
+     */
+    private function permissions(int $roleId): array
     {
-        $column = 'is_' . $permission;
-
-        if (! in_array($column, self::PERMISSION_FIELDS, true)) {
-            return false;
-        }
-
-        return MenuPermission::query()
-            ->whereHas('menu', fn($q) => $q->where('url_link', $urlLink)->where('is_active', true))
-            ->where('role_id', $roleId)
-            ->where('is_active', true)
-            ->where($column, true)
-            ->exists();
+        return Cache::memo()->remember(
+            "menu_permissions_{$roleId}",
+            self::CACHE_TTL,
+            fn() => MenuPermission::query()
+                ->with('menu:id,url_link')
+                ->whereHas('menu', fn($q) => $q->whereNotNull('url_link')->where('is_active', true))
+                ->where('role_id', $roleId)
+                ->where('is_active', true)
+                ->get()
+                ->mapWithKeys(fn(MenuPermission $row) => [$row->menu->url_link => $row->only(self::PERMISSION_FIELDS)])
+                ->all()
+        );
     }
 }

@@ -13,6 +13,8 @@ export default () => ({
     method: 'cash',
     paid: '',
     loading: false,
+    refreshing: false,
+    cancellingQris: false,
     error: '',
     success: null,
     qris: null,
@@ -38,10 +40,14 @@ export default () => ({
         this.openingCash = Number(data.openingCash || 0);
 
         this.load();
-        setInterval(() => this.load(), 15000);
+        // No polling while the tab is in the background. It refreshes as soon as the cashier is back.
+        setInterval(() => { if (! document.hidden) this.load(); }, 15000);
+        document.addEventListener('visibilitychange', () => { if (! document.hidden) this.load(); });
     },
 
     async load() {
+        this.refreshing = true;
+
         try {
             const res = await fetch('/api/pos/products', { headers: { Accept: 'application/json' } });
 
@@ -58,6 +64,8 @@ export default () => ({
             this.syncCart();
         } catch (e) {
             console.error(e);
+        } finally {
+            this.refreshing = false;
         }
     },
 
@@ -364,9 +372,10 @@ export default () => ({
     },
 
     async cancelQris() {
-        if (!this.qris) return;
+        if (!this.qris || this.cancellingQris) return;
 
         const txId = this.qris.id;
+        this.cancellingQris = true;
         this.stopQrisPolling();
 
         try {
@@ -380,6 +389,8 @@ export default () => ({
         } catch (e) {
             console.error('Cancel QRIS error', e);
         }
+
+        this.cancellingQris = false;
 
         this.qris = null;
         this.load();

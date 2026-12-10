@@ -1,3 +1,5 @@
+import { visit } from './live';
+
 // Replaces the old inline on*= handlers. Markup uses data-action="...".
 document.addEventListener('click', (event) => {
     const el = event.target.closest('[data-action]');
@@ -40,5 +42,5 @@ document.addEventListener('change', (event) => {
     const url = new URL(window.location.href);
     url.searchParams.set('per_page', el.value);
     url.searchParams.delete('page');
-    window.location.href = url.toString();
+    visit(url);
 });

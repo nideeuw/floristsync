@@ -172,7 +172,7 @@
                     <span class="font-bold text-ink" x-text="activeTx?.total"></span>
                 </div>
 
-                <form method="POST" :action="activeTx?.action" class="mt-4 space-y-4">
+                <form method="POST" :action="activeTx?.action" class="mt-4 space-y-4" data-live>
                     @csrf
                     <div>
                         <label for="refund_method_select" class="block text-sm font-semibold text-gray-700">

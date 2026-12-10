@@ -1,35 +1,42 @@
 <div x-data="{
         open: false,
         form: null,
+        submitter: null,
         title: 'Are you sure?',
         message: '',
         label: 'Confirm',
         cancelLabel: 'Cancel',
         tone: 'primary',
-        ask(form) {
+        ask(form, submitter) {
             this.title = form.dataset.confirmTitle || 'Are you sure?';
             this.message = form.dataset.confirm || '';
             this.label = form.dataset.confirmLabel || 'Confirm';
             this.cancelLabel = form.dataset.confirmCancelLabel || 'Cancel';
             this.tone = form.dataset.confirmTone || 'primary';
             this.form = form;
+            this.submitter = submitter;
             this.open = true;
         },
         accept() {
-            const form = this.form;
+            const { form, submitter } = this;
             this.close();
-            if (form) form.submit();
+            if (! form) return;
+            // A real submit event, so the loading state and data-live also work after a confirmation.
+            form.dataset.confirmed = '1';
+            form.requestSubmit(submitter);
+            delete form.dataset.confirmed;
         },
         close() {
             this.open = false;
             this.form = null;
+            this.submitter = null;
         },
     }"
     x-init="document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (! (form instanceof HTMLFormElement) || ! form.dataset.confirm) return;
+        if (! (form instanceof HTMLFormElement) || ! form.dataset.confirm || form.dataset.confirmed) return;
         event.preventDefault();
-        ask(form);
+        ask(form, event.submitter);
     })"
     x-effect="if (open) $nextTick(() => $refs.keep && $refs.keep.focus())"
     @keydown.escape.window="if (open) close()">
@@ -65,7 +72,7 @@
 
             <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" x-ref="keep" @click="close()" class="btn-outline" x-text="cancelLabel"></button>
-                <button type="button" @click="accept()"
+                <button type="button" data-testid="confirm-accept" @click="accept()"
                     :class="tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-moss hover:bg-ink'"
                     class="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold text-white transition"
                     x-text="label"></button>

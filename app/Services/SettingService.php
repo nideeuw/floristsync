@@ -33,12 +33,13 @@ class SettingService
             ]
         );
 
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     public function all(): array
     {
-        return Cache::rememberForever(
+        // memo(): one cache read per request, however many settings a page asks for.
+        return Cache::memo()->rememberForever(
             self::CACHE_KEY,
             fn () => Setting::active()->pluck('setting_value', 'setting_key')->all()
         );

@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Models\Category;
 use App\Models\Product;
+use App\Services\CategoryService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, CategoryService $categories): View
     {
         $sort = $request->query('sort', 'newest');
 
@@ -27,7 +27,7 @@ class CatalogController extends Controller
 
         return view('customer.catalog', [
             'products' => $products,
-            'categories' => Category::active()->orderBy('category_name')->get(['id', 'category_name']),
+            'categories' => $categories->options(),
         ]);
     }
 

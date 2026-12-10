@@ -23,7 +23,7 @@
                             placeholder="0" class="w-24 rounded-lg border border-blush bg-white px-2 py-0.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-moss">
                         <span x-show="openingCashSaved" x-cloak class="text-[10px] font-bold text-moss">✓</span>
                     </div>
-                    <button type="button" x-on:click="load()" class="btn-outline shrink-0" title="Refresh stock">↻</button>
+                    <button type="button" x-on:click="load()" :disabled="refreshing" class="btn-outline shrink-0 disabled:opacity-50" title="Refresh stock">↻</button>
                 </div>
 
                 <div class="flex gap-2 overflow-x-auto pb-1">
@@ -261,7 +261,7 @@
 
                 {{-- Action buttons --}}
                 <div class="mt-6 flex gap-2">
-                    <button type="button" x-on:click="cancelQris()" class="btn-outline w-full py-2.5 text-sm">
+                    <button type="button" x-on:click="cancelQris()" :disabled="cancellingQris" :class="cancellingQris && 'is-loading'" class="btn-outline w-full py-2.5 text-sm">
                         Cancel Payment
                     </button>
                     <button type="button" x-on:click="startQrisPolling(qris.id)" x-show="qris && qris.status === 'pending'" class="btn-primary w-full py-2.5 text-sm">

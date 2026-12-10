@@ -10,6 +10,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Observers\TransactionObserver;
 use App\Services\AuditService;
+use App\Services\StaffService;
 use App\Support\PasswordMessages;
 use App\View\Composers\MenuComposer;
 use App\View\Composers\PublicLayoutComposer;
@@ -37,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(StaffService::class);
     }
 
     /**

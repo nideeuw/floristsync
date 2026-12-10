@@ -37,7 +37,7 @@
 
         <x-slot:body>
             @forelse ($products as $product)
-            <tr>
+            <tr data-testid="product-row-{{ $product->id }}">
                 <td>
                     <div class="flex items-center gap-3">
                         <x-product-image :product="$product" class="h-12 w-12 shrink-0 rounded-lg [&_svg]:h-6 [&_svg]:w-6" />
@@ -57,15 +57,15 @@
                     </span>
                 </td>
                 <td class="whitespace-nowrap text-right">
-                    <a href="{{ route('admin.products.edit', $product) }}" class="mr-3 font-semibold text-moss hover:underline">Edit</a>
-                    <form method="POST" action="{{ route('admin.products.toggle', $product) }}" class="inline"
+                    <a href="{{ route('admin.products.edit', $product) }}" data-testid="product-edit-{{ $product->id }}" class="mr-3 font-semibold text-moss hover:underline">Edit</a>
+                    <form method="POST" action="{{ route('admin.products.toggle', $product) }}" class="inline" data-live
                         data-confirm="{{ $product->is_active ? 'Deactivate' : 'Activate' }} this product?"
                         data-confirm-title="{{ $product->is_active ? 'Deactivate product' : 'Activate product' }}"
                         data-confirm-label="{{ $product->is_active ? 'Deactivate' : 'Activate' }}"
                         data-confirm-tone="{{ $product->is_active ? 'danger' : 'primary' }}">
                         @csrf
                         @method('PATCH')
-                        <button class="{{ $product->is_active ? 'text-red-600' : 'text-moss' }} hover:underline">
+                        <button data-testid="product-toggle-{{ $product->id }}" class="{{ $product->is_active ? 'text-red-600' : 'text-moss' }} hover:underline">
                             {{ $product->is_active ? 'Deactivate' : 'Activate' }}
                         </button>
                     </form>

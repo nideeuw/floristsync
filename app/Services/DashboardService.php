@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
@@ -13,14 +14,18 @@ class DashboardService
     {
         $online = fn () => Transaction::where('transaction_type', Transaction::TYPE_ONLINE);
 
-        $byPaymentStatus = $online()
-            ->with('payment')
-            ->get()
-            ->groupBy(fn (Transaction $transaction) => $transaction->payment?->payment_status ?? 'unknown')
-            ->map->count();
+        // Counted in SQL: this page used to load every online order ever made.
+        $byPaymentStatus = DB::table('transactions as t')
+            ->leftJoin('payments as p', 'p.id', '=', DB::raw('(SELECT MAX(lp.id) FROM payments lp WHERE lp.transaction_id = t.id)'))
+            ->where('t.transaction_type', Transaction::TYPE_ONLINE)
+            ->selectRaw("COALESCE(p.payment_status, 'unknown') as payment_status, COUNT(*) as orders")
+            ->groupByRaw("COALESCE(p.payment_status, 'unknown')")
+            ->orderByDesc('orders')
+            ->pluck('orders', 'payment_status')
+            ->map(fn ($count) => (int) $count);
 
         return [
-            'total' => $online()->count(),
+            'total' => $byPaymentStatus->sum(),
             'byPaymentStatus' => $byPaymentStatus,
             'recentOrders' => $online()
                 ->with('payment', 'user:id,name')

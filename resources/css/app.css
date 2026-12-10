@@ -187,6 +187,13 @@ a[aria-label^="Notifications,"]:not([aria-label*=" 0 unread"]) > span { animatio
 .btn-primary:active, .btn-secondary:active, .btn-outline:active, .btn-light:active, .btn-ghost-light:active { transform: scale(.97); }
 .is-loading { position: relative; pointer-events: none; color: transparent !important; }
 .is-loading::after { content: ''; position: absolute; inset: 0; margin: auto; width: 1.1rem; height: 1.1rem; border-radius: 9999px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: fsSpin .7s linear infinite; }
+/* Tombol lain (teks, merah) saat form dikirim */
+.is-busy { opacity: .55; pointer-events: none; cursor: progress; }
+
+/* Isi halaman yang sedang / sudah diganti tanpa reload (resources/js/live.js) */
+[data-live-region] { transition: opacity .15s ease; }
+[data-live-region][aria-busy] { opacity: .6; cursor: progress; }
+.fs-live .fs-page > *, .fs-live .fs-page tbody tr, .fs-live .fs-stat { animation: none; }
 .btn-outline.is-loading::after, .btn-light.is-loading::after { border-color: rgba(126, 140, 105, .3); border-top-color: #7E8C69; }
 
 /* Flash message: bar waktu yang menyusut */
