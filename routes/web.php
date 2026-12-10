@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\CancellationRequestController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginController as AdminLoginController;
@@ -216,6 +217,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->middleware('menu.perm:admin.audit-logs')->name('audit-logs');
 
+        Route::get('cancellation-requests', [CancellationRequestController::class, 'index'])
+            ->middleware('menu.perm:admin.cancellation-requests')->name('cancellation-requests');
+        Route::get('cancellation-requests/{cancellationRequest}', [CancellationRequestController::class, 'show'])
+            ->whereNumber('cancellationRequest')
+            ->middleware('menu.perm:admin.cancellation-requests')->name('cancellation-requests.show');
+        Route::patch('cancellation-requests/{cancellationRequest}/approve', [CancellationRequestController::class, 'approve'])
+            ->whereNumber('cancellationRequest')
+            ->middleware('menu.perm:admin.cancellation-requests,approve')->name('cancellation-requests.approve');
+        Route::patch('cancellation-requests/{cancellationRequest}/reject', [CancellationRequestController::class, 'reject'])
+            ->whereNumber('cancellationRequest')
+            ->middleware('menu.perm:admin.cancellation-requests,approve')->name('cancellation-requests.reject');
+
         Route::middleware('menu.perm:admin.settings')->group(function () {
             Route::get('settings', [SettingController::class, 'index'])->name('settings');
             Route::patch('settings', [SettingController::class, 'update'])->name('settings.update');
@@ -251,6 +264,7 @@ Route::prefix('pos')->name('cashier.')->group(function () {
         Route::middleware('menu.perm:cashier.cancel')->group(function () {
             Route::get('cancel', [CancelTransactionController::class, 'index'])->name('cancel');
             Route::post('cancel/{transaction}', [CancelTransactionController::class, 'store'])->name('cancel.store');
+            Route::post('cancel/{transaction}/request', [CancelTransactionController::class, 'requestCancellation'])->name('cancel.request');
         });
     });
 });

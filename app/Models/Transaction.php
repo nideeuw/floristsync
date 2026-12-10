@@ -122,6 +122,11 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
+    public function cancellationRequest(): HasOne
+    {
+        return $this->hasOne(PosCancellationRequest::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
@@ -162,6 +167,15 @@ class Transaction extends Model
             && $this->shift !== null
             && $this->shift->isOpen()
             && ! $this->shift->isStale();
+    }
+
+    /** Everything else goes to the owner, once per sale. */
+    public function canRequestCancellation(): bool
+    {
+        return $this->transaction_type === self::TYPE_POS
+            && $this->status === self::COMPLETED
+            && ! $this->canBeCancelledAtPos()
+            && $this->cancellationRequest === null;
     }
 
     public function hasDeliverySchedule(): bool

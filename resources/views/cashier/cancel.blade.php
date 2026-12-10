@@ -2,7 +2,9 @@
     <div class="h-[calc(100vh-3.5rem)] overflow-y-auto p-6" x-data="{
         activeTx: null,
         refundMethod: 'cash',
-        openCancel(tx) {
+        mode: 'cancel',
+        openCancel(tx, mode = 'cancel') {
+            this.mode = mode;
             this.activeTx = tx;
             if (tx.paymentMethod === 'qris') {
                 this.refundMethod = 'qris_manual';
@@ -22,7 +24,7 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 class="text-2xl font-bold">Cancel Transaction</h1>
-                    <p class="text-sm text-gray-600">Sales made today in your active shift can be cancelled directly. Stock is returned to inventory.</p>
+                    <p class="text-sm text-gray-600">Sales made today in your active shift can be cancelled directly. For any other sale, send a request to the owner.</p>
                 </div>
                 @if ($shift)
                 <div class="inline-flex items-center gap-2 self-start rounded-full border border-sage/40 bg-cream px-3.5 py-1.5 text-xs text-moss shadow-sm sm:self-auto">
@@ -34,8 +36,19 @@
 
             <x-ui.flash class="mt-4" />
 
+            <form method="GET" action="{{ route('cashier.cancel') }}" class="mt-6 flex flex-wrap items-end gap-2">
+                <div>
+                    <label for="date" class="mb-1 block text-sm font-medium">Sales date</label>
+                    <input id="date" type="date" name="date" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}" class="input">
+                </div>
+                <button class="btn-primary">Show</button>
+                @unless ($date->isToday())
+                <a href="{{ route('cashier.cancel') }}" class="btn-outline">Today</a>
+                @endunless
+            </form>
+
             {{-- Transactions Table --}}
-            <div class="card mt-6 overflow-x-auto">
+            <div class="card mt-4 overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-blush/40 text-xs uppercase text-gray-600">
                         <tr>
@@ -88,10 +101,21 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 @if ($transaction->status === 'completed')
-                                    @if (! $transaction->canBeCancelledAtPos())
-                                    <span class="inline-flex items-center text-xs font-semibold text-amber-700" title="Please ask the owner.">
-                                        Please ask the owner.
-                                    </span>
+                                    @if ($transaction->cancellationRequest)
+                                    <span class="text-xs text-gray-500">Request</span>
+                                    <x-status-badge :status="$transaction->cancellationRequest->status" />
+                                    @elseif ($transaction->canRequestCancellation())
+                                    <button type="button" data-testid="pos-request-open-{{ $transaction->order_number }}"
+                                        @click="openCancel({
+                                            id: {{ $transaction->id }},
+                                            order: '{{ $transaction->order_number }}',
+                                            total: '{{ rupiah($transaction->total) }}',
+                                            paymentMethod: '{{ $transaction->payment?->payment_method ?? 'cash' }}',
+                                            action: '{{ route('cashier.cancel.request', $transaction) }}'
+                                        }, 'request')"
+                                        class="inline-flex items-center gap-1.5 rounded-full border border-sage bg-white px-3.5 py-1.5 text-xs font-semibold text-moss transition hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage">
+                                        Request Cancellation
+                                    </button>
                                     @else
                                     <button type="button" data-testid="pos-cancel-open-{{ $transaction->order_number }}"
                                         @click="openCancel({
@@ -119,7 +143,7 @@
                                 <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cream text-moss mb-3">
                                     <x-ui.icon name="shopping-bag" class="h-6 w-6" />
                                 </div>
-                                <p class="font-medium text-gray-700">No sales recorded today.</p>
+                                <p class="font-medium text-gray-700">{{ $date->isToday() ? 'No sales recorded today.' : 'No sales recorded on '.$date->format('d M Y').'.' }}</p>
                                 <p class="text-xs text-gray-500 mt-1">Completed transactions processed during your shift will appear here.</p>
                             </td>
                         </tr>
@@ -129,6 +153,34 @@
             </div>
 
             <div class="mt-4">{{ $transactions->links() }}</div>
+
+            @if ($requests->total() > 0)
+            <x-ui.table title="My cancellation requests" class="mt-8 [&_table]:min-w-[44rem]" data-testid="my-cancellation-requests">
+                <x-slot:head>
+                    <th>Order</th>
+                    <th>Requested</th>
+                    <th>Total</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Owner note</th>
+                </x-slot:head>
+
+                <x-slot:body>
+                    @foreach ($requests as $item)
+                    <tr>
+                        <td class="font-mono text-xs font-semibold">{{ $item->transaction->order_number }}</td>
+                        <td class="whitespace-nowrap">{{ $item->created_on?->format('d M Y, H:i') }}</td>
+                        <td class="whitespace-nowrap">{{ rupiah($item->transaction->total) }}</td>
+                        <td class="max-w-xs break-words">{{ $item->reason }}</td>
+                        <td><x-status-badge :status="$item->status" /></td>
+                        <td class="max-w-xs break-words">{{ $item->decision_note ?? '-' }}</td>
+                    </tr>
+                    @endforeach
+                </x-slot:body>
+
+                <x-slot:footer>{{ $requests->links() }}</x-slot:footer>
+            </x-ui.table>
+            @endif
         </div>
 
         {{-- Direct Cancellation Modal --}}
@@ -153,7 +205,7 @@
 
                 <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-lg font-bold text-gray-900">Cancel POS Transaction</h3>
+                        <h3 class="text-lg font-bold text-gray-900" x-text="mode === 'request' ? 'Request Cancellation' : 'Cancel POS Transaction'">Cancel POS Transaction</h3>
                         <p class="mt-0.5 font-mono text-xs text-gray-500" x-text="activeTx?.order"></p>
                     </div>
                     <button type="button" @click="closeCancel()"
@@ -162,7 +214,11 @@
                     </button>
                 </div>
 
-                <div class="mt-4 rounded-xl border border-red-200/80 bg-red-50/80 p-3.5 text-xs text-red-900 leading-relaxed">
+                <div x-show="mode === 'request'" class="mt-4 rounded-xl border border-sage/50 bg-cream p-3.5 text-xs leading-relaxed text-ink/80">
+                    The owner reviews this request. Do not refund the customer before it is approved.
+                </div>
+
+                <div x-show="mode === 'cancel'" class="mt-4 rounded-xl border border-red-200/80 bg-red-50/80 p-3.5 text-xs text-red-900 leading-relaxed">
                     <p class="font-semibold text-red-800">Action is immediate and cannot be undone.</p>
                     <p class="mt-1 text-red-700">Stock will be returned to inventory automatically, and this transaction will be deducted from your shift revenue.</p>
                 </div>
@@ -187,7 +243,7 @@
                             QRIS transactions must be refunded with qris_manual.
                         </p>
                         <p x-show="activeTx?.paymentMethod !== 'qris'" class="mt-1 text-[11px] text-gray-400">
-                            Select how the refund was issued to the customer.
+                            Select how the customer gets the money back.
                         </p>
                     </div>
 
@@ -206,8 +262,9 @@
                             Keep Transaction
                         </button>
                         <button type="submit" data-testid="pos-cancel-submit"
-                            class="inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-                            Confirm Cancellation
+                            :class="mode === 'request' ? 'bg-moss hover:bg-ink focus-visible:ring-sage' : 'bg-red-600 hover:bg-red-700 focus-visible:ring-red-500'"
+                            class="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2">
+                            <span x-text="mode === 'request' ? 'Send Request' : 'Confirm Cancellation'">Confirm Cancellation</span>
                         </button>
                     </div>
                 </form>

@@ -8,6 +8,9 @@ $styles = [
 'shipped' => 'bg-sage/40 text-ink',
 'completed' => 'bg-moss text-white',
 'cancelled' => 'bg-red-100 text-red-700',
+'pending' => 'bg-yellow-100 text-yellow-800',
+'approved' => 'bg-moss text-white',
+'rejected' => 'bg-red-100 text-red-700',
 ];
 @endphp
 

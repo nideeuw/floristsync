@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PosCancellationRequest;
 use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\User;
@@ -31,14 +32,33 @@ class ShiftService
                 return $existing;
             }
 
-            return Shift::create([
+            $shift = Shift::create([
                 'cashier_id' => $cashier->id,
                 'opened_at' => now(),
                 'opening_cash' => $openingCash ?? 0,
                 'created_by' => $cashier->id,
                 'modified_by' => $cashier->id,
             ]);
+
+            // Approved while this cashier had no open shift: the refund is paid from the new drawer.
+            PosCancellationRequest::where('requested_by', $cashier->id)
+                ->where('status', PosCancellationRequest::APPROVED)
+                ->whereNull('refund_shift_id')
+                ->update(['refund_shift_id' => $shift->id]);
+
+            return $shift;
         });
+    }
+
+    /** The open shift, locked so it cannot be closed and counted before this database transaction ends. */
+    public function currentLocked(User $cashier): ?Shift
+    {
+        return Shift::active()
+            ->where('cashier_id', $cashier->id)
+            ->whereNull('closed_at')
+            ->latest('id')
+            ->sharedLock()
+            ->first();
     }
 
     /**
@@ -47,12 +67,7 @@ class ShiftService
      */
     public function requireActive(User $cashier): Shift
     {
-        $shift = Shift::active()
-            ->where('cashier_id', $cashier->id)
-            ->whereNull('closed_at')
-            ->latest('id')
-            ->sharedLock()
-            ->first();
+        $shift = $this->currentLocked($cashier);
 
         if ($shift === null) {
             throw new DomainException('No active shift. Open a shift before making a sale.');
@@ -99,6 +114,17 @@ class ShiftService
                             ->where('p.payment_method', 'cash');
                     });
             })
+            // Approved requests are counted below, in the shift that paid the refund.
+            ->whereNotExists(fn ($q) => $q->from('pos_cancellation_requests as r')
+                ->whereColumn('r.transaction_id', 't.id')
+                ->where('r.status', PosCancellationRequest::APPROVED))
+            ->sum('t.total');
+
+        $cancelledCashSales += (int) DB::table('pos_cancellation_requests as r')
+            ->join('transactions as t', 't.id', '=', 'r.transaction_id')
+            ->where('r.refund_shift_id', $shift->id)
+            ->where('r.status', PosCancellationRequest::APPROVED)
+            ->where('r.refund_method', 'cash')
             ->sum('t.total');
 
         $expected = $opening + $cashSales - $cancelledCashSales;

@@ -3,6 +3,7 @@
 namespace App\View\Composers;
 
 use App\Services\MenuPermissionService;
+use App\Services\PosCancellationRequestService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +18,10 @@ class MenuComposer
         'components.public-layout' => 'LANDING',
     ];
 
-    public function __construct(private MenuPermissionService $menuPermissions) {}
+    public function __construct(
+        private MenuPermissionService $menuPermissions,
+        private PosCancellationRequestService $cancellationRequests,
+    ) {}
 
     public function compose(View $view): void
     {
@@ -70,6 +74,7 @@ class MenuComposer
     {
         $menu->href = ($menu->url_link && Route::has($menu->url_link)) ? route($menu->url_link) : null;
         $menu->active = false;
+        $menu->badge = $menu->url_link === 'admin.cancellation-requests' ? $this->cancellationRequests->pendingCount() : 0;
 
         return $menu;
     }

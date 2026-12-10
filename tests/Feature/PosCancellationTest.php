@@ -420,7 +420,7 @@ class PosCancellationTest extends TestCase
         $this->assertSame(1, Stock::where('product_id', $this->product->id)->where('change_type', 'cancel')->count());
     }
 
-    public function test_cancel_page_displays_refund_method_and_refusal_when_ineligible(): void
+    public function test_cancel_page_displays_refund_method_and_offers_a_request_when_ineligible(): void
     {
         // Transaction cancelled with refund_method
         $cancelledTx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
@@ -433,7 +433,7 @@ class PosCancellationTest extends TestCase
         $response = $this->actingAs($this->cashier)->get(route('cashier.cancel'));
         $response->assertOk();
         $response->assertSee('Refund: <span class="font-semibold uppercase">cash</span>', false);
-        $response->assertSee('Please ask the owner.');
+        $response->assertSee('Request Cancellation');
     }
 
     private function createPosTransaction(User $cashier, int $qty, string $status, ?Shift $shift = null): Transaction
