@@ -114,15 +114,50 @@ Use two terminals, then open http://localhost:8000.
 
     composer test
 
-This clears the config cache and runs the suite on in-memory SQLite (phpunit.xml), so it never touches your PostgreSQL data. Run one test class with:
+This clears the config cache and runs the suite on a separate PostgreSQL database named floristsync_test (phpunit.xml). The tests wipe that database. Tests refuse to run when the database name does not end with _test.
+
+Once, create the database (local PostgreSQL, or CREATE DATABASE floristsync_test in a Supabase project used only for tests) and a .env.testing file in the project root. Laravel loads it instead of .env during tests, and git ignores it. Without this file the tests use the host and login from .env.
+
+    APP_ENV=testing
+    APP_KEY=
+    DB_CONNECTION=pgsql
+    DB_HOST=127.0.0.1
+    DB_PORT=5432
+    DB_DATABASE=floristsync_test
+    DB_USERNAME=postgres
+    DB_PASSWORD=
+
+Then fill in APP_KEY with php artisan key:generate --env=testing. For Supabase, use the session pooler values of the test project and add DB_SSLMODE=require. Run one test class with:
 
     php artisan test --filter=PaymentReversalRefundTest
 
-Two tests in EmailVerificationTest are skipped on purpose because the app does not use email verification. Manual test steps for every role are in docs/qa-plan.md.
+Three tests in EmailVerificationTest are skipped on purpose because the app does not use email verification. Manual test steps for every role are in docs/qa-plan.md.
 
 ## Selenium tests
 
-<!-- Filled by M3-10. -->
+Browser tests in selenium-tests\ (Python, pytest, Selenium, Chrome). They run against a separate test database that is wiped on every run (a dedicated, empty Supabase test project or local PostgreSQL), never against production, and only against the local server that the tests start themselves (php artisan serve on 127.0.0.1). Guards in selenium-tests\server.py refuse to run otherwise.
+
+Once:
+
+    python -m venv selenium-tests\.venv
+    selenium-tests\.venv\Scripts\pip install -r selenium-tests\requirements.txt
+    copy selenium-tests\.env.example selenium-tests\.env
+
+Fill in the test database settings in selenium-tests\.env (see the comments there). The checkout tests also need Midtrans Sandbox keys and are skipped without them.
+
+Every run:
+
+    php artisan config:clear
+    npm run build
+    selenium-tests\.venv\Scripts\pytest selenium-tests                     # everything (about 1 hour)
+    selenium-tests\.venv\Scripts\pytest selenium-tests\tests\owner         # one part
+
+Parts: foundation, guest_member, admin_order, admin_inventory, owner, cashier, security. While debugging, `$env:KEEP_DB=1` skips the fresh database; the last run before handing over must be without it. `$env:HEADED=1` shows the browser.
+
+- Email codes are read from storage\logs\laravel.log (MAIL_MAILER=log). The Midtrans Snap popup is not automated.
+- RajaOngkir and the location search go to a fake server on 127.0.0.1 (selenium-tests\fake_services.py, port SELENIUM_FAKE_PORT), so the delivery checkout is tested without the real APIs.
+- Screenshots of failures go to selenium-tests\screenshots. Results per test case ID go to selenium-tests\last-run.json; `selenium-tests\.venv\Scripts\python selenium-tests\make_test_cases.py` turns them into selenium-tests\TEST_CASES.md.
+- Security findings from the exploratory tests, and how they were fixed, are in selenium-tests\FINDINGS.md.
 
 ## Deploy
 

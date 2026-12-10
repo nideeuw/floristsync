@@ -138,7 +138,7 @@ Use /admin/products (admin_inventory) to read stock before and after each case.
 
     composer test
 
-- It clears the config cache and runs php artisan test on in-memory SQLite (phpunit.xml). It does not touch the PostgreSQL demo data.
+- It clears the config cache and runs php artisan test on the separate PostgreSQL database floristsync_test, set in .env.testing (see README, Tests). It does not touch the demo data.
 - One file: php artisan test --filter=PaymentReversalRefundTest
 - Money tests by name: CheckoutStockTest, PaymentWebhookTest, PaymentReversalRefundTest, LatePaymentRefundTest, OrderCancellationRequestTest, AdminOrderCancellationTest, PosCancellationTest.
 - Access tests: RouteAccessControlTest, MenuRouteConsistencyTest.
@@ -148,3 +148,28 @@ Use /admin/products (admin_inventory) to read stock before and after each case.
 
 - The Midtrans webhook cannot reach localhost. Use Pay now in /track to sync a paid order. For automatic updates, expose the app with a tunnel and set the notification URL in the Midtrans Sandbox dashboard.
 - QRIS and GoPay in the sandbox are paid in the Midtrans simulator, not with a real e-wallet.
+
+## 6. Selenium tests
+
+How to run: see README, Selenium tests. Every case, with the result of the last full run, is in selenium-tests/TEST_CASES.md. Security findings are in selenium-tests/FINDINGS.md.
+
+| Part (selenium-tests/tests/...) | IDs | Covers |
+|---|---|---|
+| foundation | AT-FND-001..015 | Guest is sent to the right login door, the three login pages |
+| guest_member | AT-GM-001..061 | Home, catalog search, product detail, member login (valid, wrong password, wrong door), register with email code, forgot password, cart, checkout pickup and delivery up to the payment page, tracking, cancel request, profile, change email, member blocked from staff URLs |
+| admin_order | AT-AO-001..021 | Login (valid, wrong password, wrong door), find and open an order, pickup and delivery status flow, tracking number, unpaid order, blocked from other roles |
+| admin_inventory | AT-AI-001..041 | Login, add / edit / deactivate product, restock, stock adjustment (reason, zero, below zero), CSV import (bad rows, no duplicates, missing columns), blocked from other roles |
+| owner | AT-OWN-001..043 | Login, reports (all tabs, PDF / Excel / CSV export, bad date range, filter without a reload), staff (add cashier who can log in at /pos, edit, deactivate, password rules, owner password modal keeps the input), POS cancellation requests (badge, approve, reject with a note, other roles refused), blocked from other roles |
+| cashier | AT-CSH-001..053 | Login, open and close a shift (cash difference, stays open after logout, shift of a previous day), cash sale, receipt, cash short, cancel a sale (stock returned, reason required), request a cancellation from the owner (sent once, own sales only, refund counted in the open shift), blocked from other roles |
+| security | AT-SEC-001..042 | No login, cross-site form without CSRF token, order and receipt IDOR, other roles to owner features, odd CSV files, login limits |
+
+"Blocked from other roles" means GET pages and POST/PATCH actions (with a valid CSRF token) of the other roles. The app answers 403 for all of them.
+
+Not covered:
+
+- The Midtrans Snap popup, QRIS / e-wallet payment and the Midtrans webhook (sandbox, not automated).
+- POS QRIS and debit payments.
+- Order cancellation approval and refunds by admin_order, payment issues, order milestones.
+- Product images, categories, settings, audit logs, notifications.
+- API v1 (bearer tokens).
+- Real RajaOngkir, Nominatim and email delivery (fakes and the log are used instead).
