@@ -59,7 +59,6 @@ class CustomerTrackTest extends TestCase
             'category_id' => $category->id,
             'product_name' => 'Red Roses Bouquet',
             'price' => 120000,
-            'stock' => 20,
             'status' => Product::STATUS_AVAILABLE,
             'is_active' => true,
         ]);

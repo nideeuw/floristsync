@@ -56,7 +56,6 @@ class CustomerPaymentMethodTest extends TestCase
             'category_id' => $category->id,
             'product_name' => 'Rose Bouquet',
             'price' => 150000,
-            'stock' => 10,
             'status' => Product::STATUS_AVAILABLE,
             'is_active' => true,
         ]);
@@ -433,7 +432,7 @@ class CustomerPaymentMethodTest extends TestCase
                 ]);
         });
 
-        $response = $this->actingAs($this->member)->getJson(
+        $response = $this->actingAs($this->member)->postJson(
             route('api.customer.orders.status', $transaction)
         );
 
@@ -467,7 +466,7 @@ class CustomerPaymentMethodTest extends TestCase
             $mock->shouldReceive('cancelInvoice')->byDefault();
         });
 
-        $response = $this->actingAs($this->member)->getJson(
+        $response = $this->actingAs($this->member)->postJson(
             route('api.customer.orders.status', $transaction)
         );
 
@@ -571,7 +570,7 @@ class CustomerPaymentMethodTest extends TestCase
             $mock->shouldReceive('cancelInvoice')->byDefault();
         });
 
-        $statusResponse = $this->actingAs($this->member)->getJson(
+        $statusResponse = $this->actingAs($this->member)->postJson(
             route('api.customer.orders.status', $transaction)
         );
 

@@ -376,7 +376,6 @@ class ErrorPagesAndHardeningTest extends TestCase
         $product = Product::create([
             'category_id' => $category->id,
             'product_name' => 'Red Rose Bouquet',
-            'slug' => 'red-rose-bouquet',
             'price' => 150000,
             'is_active' => true,
         ]);

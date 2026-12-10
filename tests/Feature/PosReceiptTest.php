@@ -63,7 +63,6 @@ class PosReceiptTest extends TestCase
             'category_id' => $category->id,
             'product_name' => 'Romantic Rose Bouquet',
             'price' => 75000,
-            'stock' => 15,
             'status' => Product::STATUS_AVAILABLE,
             'is_active' => true,
         ]);

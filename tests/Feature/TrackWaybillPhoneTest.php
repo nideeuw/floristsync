@@ -43,7 +43,6 @@ class TrackWaybillPhoneTest extends TestCase
             'category_id' => Category::create(['category_name' => 'Flowers', 'is_active' => true])->id,
             'product_name' => 'Red Roses Bouquet',
             'price' => 120000,
-            'stock' => 20,
             'status' => Product::STATUS_AVAILABLE,
             'is_active' => true,
         ]);

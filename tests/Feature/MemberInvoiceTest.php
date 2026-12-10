@@ -66,7 +66,6 @@ class MemberInvoiceTest extends TestCase
             'category_id' => $category->id,
             'product_name' => 'Romantic Rose Bouquet',
             'price' => 150000,
-            'stock' => 10,
             'status' => Product::STATUS_AVAILABLE,
             'is_active' => true,
         ]);
@@ -228,7 +227,7 @@ class MemberInvoiceTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Back to Order');
-        $this->assertSame(1, substr_count($response->getContent(), 'window.print()'));
+        $this->assertSame(1, substr_count($response->getContent(), 'data-action="print"'));
     }
 
     public function test_track_page_shows_print_invoice_link_for_selected_order(): void
