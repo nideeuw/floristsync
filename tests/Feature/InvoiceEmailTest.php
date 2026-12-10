@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\MidtransService;
+use App\Services\ShiftService;
 use App\Services\TransactionService;
 use Database\Seeders\RolesMenusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +42,7 @@ class InvoiceEmailTest extends TestCase
         $this->member = $this->userWithRole(Role::MEMBER);
         $this->owner = $this->userWithRole(Role::OWNER);
         $this->cashier = $this->userWithRole(Role::CASHIER);
+        app(ShiftService::class)->open($this->cashier);
 
         $this->product = Product::factory()->create([
             'category_id' => Category::factory()->create()->id,

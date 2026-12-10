@@ -1,28 +1,40 @@
 <x-pos-layout title="History">
-    <div x-data="{ openCloseModal: false, counted: '' }" class="h-[calc(100vh-3.5rem)] overflow-y-auto p-6">
+    <div x-data="{ openCloseModal: {{ request()->boolean('close') || $errors->has('closing_cash_counted') ? 'true' : 'false' }}, counted: '' }" class="h-[calc(100vh-3.5rem)] overflow-y-auto p-6">
         <div class="mx-auto max-w-5xl">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 class="text-2xl font-bold">My Sales Today</h1>
                     <p class="text-sm text-gray-600">Reprint receipts and check your totals before closing the shift.</p>
                 </div>
+                @if (! $shift?->isOpen())
+                <a href="{{ route('cashier.pos') }}" class="btn-primary self-start px-3 py-1.5 text-xs sm:order-last sm:self-auto" data-testid="shift-open-link">Open Shift</a>
+                @endif
                 @if ($shift)
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="inline-flex items-center gap-2 self-start rounded-full border border-sage/40 bg-cream px-3.5 py-1.5 text-xs text-moss shadow-sm sm:self-auto">
                         <span class="h-2 w-2 rounded-full {{ $shift->isOpen() ? 'bg-moss' : 'bg-gray-400' }}"></span>
-                        <span>Shift #{{ $shift->id }} &bull; Opened {{ $shift->opened_at?->format('H:i') }}</span>
+                        <span>Shift #{{ $shift->id }} &bull; Opened {{ $shift->opened_at?->format($shift->opened_at->isToday() ? 'H:i' : 'd M Y, H:i') }}</span>
                         @if (! $shift->isOpen())
                         <span>&bull; Closed {{ $shift->closed_at?->format('H:i') }}</span>
                         @endif
                     </div>
                     @if ($shift->isOpen())
-                    <button type="button" x-on:click="openCloseModal = true" class="btn-primary py-1.5 px-3 text-xs">
+                    <button type="button" x-on:click="openCloseModal = true" class="btn-primary py-1.5 px-3 text-xs" data-testid="shift-close-open">
                         Close Shift
                     </button>
                     @endif
                 </div>
                 @endif
             </div>
+
+            <x-ui.flash class="mt-4" />
+
+            @if ($shift?->isStale())
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert" data-testid="shift-stale">
+                <span class="font-semibold">This shift is from {{ $shift->opened_at->format('d M Y') }}.</span>
+                Count the cash drawer and close it before you start selling today.
+            </div>
+            @endif
 
             {{-- Close Summary (shown when shift is closed) --}}
             @if ($shift && ! $shift->isOpen())
@@ -239,9 +251,10 @@
                     @csrf
                     <div>
                         <label class="block text-xs font-semibold text-gray-700">Counted Cash Amount (Rp)</label>
-                        <input type="number" min="0" name="closing_cash_counted" x-model="counted"
+                        <input type="number" min="0" name="closing_cash_counted" x-model="counted" required
+                            max="{{ \App\Http\Requests\Pos\CloseShiftRequest::MAX_CLOSING_CASH }}" data-testid="shift-counted"
                             placeholder="Enter amount counted in drawer" class="input mt-1 w-full" autofocus>
-                        <p class="mt-1 text-[11px] text-gray-500">Leave empty if you want to close without counting.</p>
+                        <p class="mt-1 text-[11px] text-gray-500">Count all cash in the drawer, including the opening cash.</p>
 
                         <div x-show="counted !== ''" class="mt-2 text-xs font-semibold">
                             <template x-if="Number(counted) === {{ (int) ($reconciliation['expected_cash'] ?? 0) }}">
@@ -260,7 +273,7 @@
                         <button type="button" x-on:click="openCloseModal = false" class="btn-outline flex-1 py-2 text-sm">
                             Cancel
                         </button>
-                        <button type="submit" class="btn-primary flex-1 py-2 text-sm">
+                        <button type="submit" class="btn-primary flex-1 py-2 text-sm" data-testid="shift-close-submit">
                             Confirm & Close Shift
                         </button>
                     </div>

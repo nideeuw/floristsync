@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\InventoryService;
 use App\Services\MidtransService;
 use App\Services\PosCancellationService;
+use App\Services\ShiftService;
 use App\Services\TransactionService;
 use Database\Factories\ProductFactory;
 use DomainException;
@@ -60,6 +61,7 @@ class StockConcurrencyTest extends TestCase
         $this->member = $this->userForRole(Role::MEMBER);
         $this->otherMember = $this->userForRole(Role::MEMBER);
         $this->cashier = $this->userForRole(Role::CASHIER);
+        app(ShiftService::class)->open($this->cashier);
 
         $this->product = Product::factory()->create([
             'category_id' => Category::factory()->create()->id,

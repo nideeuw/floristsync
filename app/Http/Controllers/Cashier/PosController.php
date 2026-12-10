@@ -4,17 +4,16 @@ namespace App\Http\Controllers\Cashier;
 
 use App\Http\Controllers\Controller;
 use App\Services\ShiftService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PosController extends Controller
 {
-    public function index(ShiftService $shifts): View
+    /** Without an active shift of today the page asks to open (or first close) a shift. */
+    public function index(Request $request, ShiftService $shifts): View
     {
-        $cashier = auth()->user();
-        $shift = $cashier ? ($shifts->current($cashier) ?? $shifts->open($cashier)) : null;
-
         return view('cashier.pos', [
-            'shift' => $shift,
+            'shift' => $shifts->current($request->user()),
         ]);
     }
 }

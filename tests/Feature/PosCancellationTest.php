@@ -301,34 +301,43 @@ class PosCancellationTest extends TestCase
         $this->assertSame(Transaction::COMPLETED, $tx->fresh()->status);
     }
 
-    public function test_cancel_past_window_is_refused_with_ask_owner(): void
+    public function test_sale_of_today_in_the_active_shift_can_be_cancelled_hours_later(): void
+    {
+        $this->travelTo(today()->setTime(9, 0));
+        $tx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
+
+        $this->travelTo(today()->setTime(17, 0));
+        $this->actingAs($this->cashier)->post(route('cashier.cancel.store', $tx), [
+            'reason' => 'Customer came back in the afternoon',
+            'refund_method' => 'cash',
+        ])->assertSessionHas('success');
+
+        $this->assertSame(Transaction::CANCELLED, $tx->fresh()->status);
+    }
+
+    public function test_sale_of_a_previous_day_is_refused_even_when_its_shift_was_never_closed(): void
+    {
+        $this->travelTo(today()->subDay()->setTime(16, 0));
+        $tx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
+        $this->travelBack();
+
+        $this->actingAs($this->cashier)->post(route('cashier.cancel.store', $tx), [
+            'reason' => 'Yesterday sale',
+            'refund_method' => 'cash',
+        ])->assertSessionHas('error', 'Please ask the owner.');
+
+        $this->assertSame(Transaction::COMPLETED, $tx->fresh()->status);
+    }
+
+    public function test_sale_without_a_shift_is_refused(): void
     {
         $tx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
-        $windowMinutes = (int) config('floristsync.pos_cancel_window_minutes', 30);
-        $tx->update(['created_on' => now()->subMinutes($windowMinutes + 5)]);
-
-        $service = app(PosCancellationService::class);
+        $tx->update(['shift_id' => null]);
 
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('Please ask the owner.');
 
-        $service->cancel($tx, $this->cashier, 'Too late to cancel', 'cash');
-    }
-
-    public function test_controller_refuses_cancel_past_window(): void
-    {
-        $tx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
-        $windowMinutes = (int) config('floristsync.pos_cancel_window_minutes', 30);
-        $tx->update(['created_on' => now()->subMinutes($windowMinutes + 5)]);
-
-        $response = $this->actingAs($this->cashier)->post(route('cashier.cancel.store', $tx), [
-            'reason' => 'Window expired test',
-            'refund_method' => 'cash',
-        ]);
-
-        $response->assertRedirect();
-        $response->assertSessionHas('error', 'Please ask the owner.');
-        $this->assertSame(Transaction::COMPLETED, $tx->fresh()->status);
+        app(PosCancellationService::class)->cancel($tx, $this->cashier, 'No shift', 'cash');
     }
 
     public function test_service_requires_refund_method(): void
@@ -413,15 +422,13 @@ class PosCancellationTest extends TestCase
 
     public function test_cancel_page_displays_refund_method_and_refusal_when_ineligible(): void
     {
-        $windowMinutes = (int) config('floristsync.pos_cancel_window_minutes', 30);
-
         // Transaction cancelled with refund_method
         $cancelledTx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
         app(PosCancellationService::class)->cancel($cancelledTx, $this->cashier, 'Customer return', 'cash');
 
-        // Transaction that is past window
-        $expiredTx = $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
-        $expiredTx->update(['created_on' => now()->subMinutes($windowMinutes + 10)]);
+        // Transaction of a shift that is already closed
+        $this->createPosTransaction($this->cashier, 1, Transaction::COMPLETED);
+        app(ShiftService::class)->close(app(ShiftService::class)->current($this->cashier), 0);
 
         $response = $this->actingAs($this->cashier)->get(route('cashier.cancel'));
         $response->assertOk();
@@ -431,11 +438,12 @@ class PosCancellationTest extends TestCase
 
     private function createPosTransaction(User $cashier, int $qty, string $status, ?Shift $shift = null): Transaction
     {
+        $shift ??= app(ShiftService::class)->open($cashier);
         $total = $this->product->price * $qty;
 
         $tx = Transaction::create([
             'cashier_id' => $cashier->id,
-            'shift_id' => $shift?->id,
+            'shift_id' => $shift->id,
             'transaction_type' => Transaction::TYPE_POS,
             'status' => $status,
             'total' => $total,

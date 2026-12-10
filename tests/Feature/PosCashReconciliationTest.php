@@ -163,23 +163,6 @@ class PosCashReconciliationTest extends TestCase
         $this->assertNull($shift->cash_difference);
     }
 
-    public function test_shift_opens_automatically_on_login_with_default_zero_opening_cash(): void
-    {
-        $response = $this->post(route('cashier.login.store'), [
-            'email' => $this->cashier->email,
-            'password' => 'password',
-        ]);
-
-        $response->assertRedirect(route('cashier.pos'));
-
-        $shiftService = app(ShiftService::class);
-        $shift = $shiftService->current($this->cashier);
-
-        $this->assertNotNull($shift);
-        $this->assertTrue($shift->isOpen());
-        $this->assertSame(0, $shift->opening_cash);
-    }
-
     public function test_cashier_can_set_opening_cash_from_pos_api(): void
     {
         $shiftService = app(ShiftService::class);

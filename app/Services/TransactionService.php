@@ -46,15 +46,14 @@ class TransactionService
                 throw new DomainException('Cash payment is not enough.');
             }
 
-            $cashier = User::find($cashierId);
-            $shift = $cashier ? $this->shifts->current($cashier) : null;
+            $shift = $this->shifts->requireActive(User::findOrFail($cashierId));
 
             $isQris = $paymentMethod === 'qris';
 
             $transaction = Transaction::create([
                 'user_id' => $userId,
                 'cashier_id' => $cashierId,
-                'shift_id' => $shift?->id,
+                'shift_id' => $shift->id,
                 'transaction_type' => Transaction::TYPE_POS,
                 'status' => $isQris ? Transaction::PENDING_PAYMENT : Transaction::COMPLETED,
                 'notes' => $notes,

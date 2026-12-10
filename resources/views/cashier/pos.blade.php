@@ -1,4 +1,7 @@
 <x-pos-layout>
+    @if (! $shift || $shift->isStale())
+    @include('cashier.partials.shift-gate')
+    @else
     <div x-data="pos"
         data-storage-url="{{ rtrim((string) config('filesystems.disks.product_images.url'), '/') }}"
         data-low-stock="{{ (int) config('floristsync.low_stock_threshold') }}"
@@ -11,7 +14,7 @@
         <section class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-blush/40">
             <div class="space-y-3 border-b border-blush/60 bg-white p-4">
                 <div class="flex items-center gap-3">
-                    <input x-ref="search" x-model="search" type="text" placeholder="Search product (F2)" class="input flex-1"
+                    <input x-ref="search" x-model="search" type="text" data-testid="pos-search" placeholder="Search product (F2)" class="input flex-1"
                         x-on:keydown.enter="if (filtered.length === 1) { add(filtered[0]); search = ''; }">
                     <div class="flex items-center gap-1.5 shrink-0 rounded-xl border border-blush bg-cream/40 px-2.5 py-1 text-xs">
                         <span class="text-gray-500 font-medium">Opening Cash:</span>
@@ -44,7 +47,7 @@
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                     <template x-for="p in filtered" :key="p.id">
-                        <button type="button" x-on:click="add(p)" :disabled="p.stock < 1"
+                        <button type="button" data-testid="pos-product" x-on:click="add(p)" :disabled="p.stock < 1"
                             class="card flex flex-col overflow-hidden text-left transition hover:border-petal hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
                             <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden"
                                 :class="['bg-blush', 'bg-petal/50', 'bg-sage/40', 'bg-cream'][p.id % 4]">
@@ -190,7 +193,7 @@
                 {{-- Payment method --}}
                 <div class="grid grid-cols-3 gap-2">
                     <template x-for="m in [{ key: 'cash', label: 'Cash' }, { key: 'qris', label: 'QRIS' }, { key: 'debit', label: 'Debit' }]" :key="m.key">
-                        <button type="button" x-on:click="method = m.key; error = ''" x-text="m.label"
+                        <button type="button" data-testid="pos-method" x-on:click="method = m.key; error = ''" x-text="m.label"
                             :class="method === m.key ? 'bg-moss text-white' : 'bg-white border border-blush hover:bg-blush/50'"
                             class="rounded-xl py-2 text-sm font-semibold"></button>
                     </template>
@@ -198,9 +201,9 @@
 
                 {{-- Cash --}}
                 <div x-show="method === 'cash'" x-cloak class="space-y-2">
-                    <input type="number" min="0" x-model="paid" x-on:input="error = ''" placeholder="Cash received" class="input">
+                    <input type="number" min="0" x-model="paid" x-on:input="error = ''" placeholder="Cash received" class="input" data-testid="pos-paid">
 
-                    <div x-show="cashErrorMessage" x-cloak class="text-xs font-semibold text-red-600" x-text="cashErrorMessage"></div>
+                    <div x-show="cashErrorMessage" x-cloak class="text-xs font-semibold text-red-600" data-testid="pos-cash-error" x-text="cashErrorMessage"></div>
 
                     <div class="flex flex-wrap gap-2">
                         <button type="button" x-on:click="paid = total; error = ''" :disabled="!cart.length"
@@ -226,7 +229,7 @@
 
                 <div x-show="error && method !== 'cash'" x-cloak x-text="error" class="rounded-xl bg-red-100 px-3 py-2 text-sm text-red-800"></div>
 
-                <button type="button" x-on:click="pay()" :disabled="!canPay" class="btn-primary w-full py-3 text-base">
+                <button type="button" data-testid="pos-pay" x-on:click="pay()" :disabled="!canPay" class="btn-primary w-full py-3 text-base">
                     <span x-text="loading ? 'Processing...' : (method === 'qris' ? 'Generate QRIS · ' + rupiah(total) : 'Complete Order · ' + rupiah(total))"></span>
                 </button>
             </div>
@@ -273,8 +276,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
             <div class="card fs-pop-card w-full max-w-sm p-6 text-center">
                 <div class="fs-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-moss text-2xl text-white">✓</div>
-                <h2 class="mt-3 text-xl font-bold">Payment successful</h2>
-                <p class="text-sm text-gray-500" x-text="success ? 'Order #' + success.id : ''"></p>
+                <h2 class="mt-3 text-xl font-bold" data-testid="pos-success">Payment successful</h2>
+                <p class="text-sm text-gray-500" data-testid="pos-success-order" x-text="success ? 'Order #' + success.id : ''"></p>
 
                 <div class="mt-4 space-y-1 text-sm">
                     <div class="flex justify-between"><span>Total</span><span class="font-semibold" x-text="success ? rupiah(success.total) : ''"></span></div>
@@ -302,10 +305,11 @@
                 </div>
 
                 <div class="mt-6 grid grid-cols-2 gap-2">
-                    <a :href="receiptUrl" target="_blank" rel="noopener" class="btn-outline">Print receipt</a>
-                    <button type="button" x-on:click="newOrder()" class="btn-primary">New order</button>
+                    <a :href="receiptUrl" target="_blank" rel="noopener" class="btn-outline" data-testid="pos-receipt">Print receipt</a>
+                    <button type="button" x-on:click="newOrder()" class="btn-primary" data-testid="pos-new-order">New order</button>
                 </div>
             </div>
         </div>
     </div>
+    @endif
 </x-pos-layout>

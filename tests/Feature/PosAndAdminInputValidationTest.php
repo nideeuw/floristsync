@@ -163,6 +163,8 @@ class PosAndAdminInputValidationTest extends TestCase
 
     public function test_pos_store_ignores_removed_member_id_and_note_aliases(): void
     {
+        app(ShiftService::class)->open($this->cashier);
+
         $response = $this->actingAs($this->cashier)
             ->postJson('/api/pos/transactions', $this->posPayload([
                 'member_id' => $this->member->id,

@@ -21,7 +21,10 @@ class TransactionController extends Controller
     public function index(Request $request): View
     {
         $cashier = $request->user();
-        $shift = $this->shifts->current($cashier) ?? Shift::where('cashier_id', $cashier->id)->whereDate('opened_at', today())->latest('id')->first();
+        // Without an active shift: the one that was just closed, otherwise the last one of today.
+        $shift = $this->shifts->current($cashier)
+            ?? Shift::where('cashier_id', $cashier->id)->find(session('closed_shift_id'))
+            ?? Shift::where('cashier_id', $cashier->id)->whereDate('opened_at', today())->latest('id')->first();
         $data = $this->shifts->getShiftSummary($shift, $cashier);
 
         $recentShifts = Shift::where('cashier_id', $cashier->id)
@@ -36,12 +39,29 @@ class TransactionController extends Controller
         ]));
     }
 
+    public function openShift(OpeningCashRequest $request): RedirectResponse
+    {
+        $cashier = $request->user();
+
+        if ($this->shifts->current($cashier)) {
+            return redirect()->route('cashier.pos')->with('error', 'You already have an active shift.');
+        }
+
+        $this->shifts->open($cashier, (int) $request->validated('opening_cash'));
+
+        return redirect()->route('cashier.pos');
+    }
+
     public function updateOpeningCash(OpeningCashRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
         $cashier = $request->user();
-        $shift = $this->shifts->current($cashier) ?? $this->shifts->open($cashier);
+        $shift = $this->shifts->current($cashier);
+
+        if (! $shift) {
+            return redirect()->route('cashier.pos')->with('error', 'No active shift found.');
+        }
 
         $this->shifts->setOpeningCash($shift, (int) $data['opening_cash']);
 
@@ -59,11 +79,7 @@ class TransactionController extends Controller
             return redirect()->route('cashier.history')->with('error', 'No active shift found.');
         }
 
-        $counted = array_key_exists('closing_cash_counted', $data) && $data['closing_cash_counted'] !== null
-            ? (int) $data['closing_cash_counted']
-            : null;
-
-        $this->shifts->close($shift, $counted);
+        $this->shifts->close($shift, (int) $data['closing_cash_counted']);
 
         return redirect()->route('cashier.history')
             ->with('shift_closed', true)

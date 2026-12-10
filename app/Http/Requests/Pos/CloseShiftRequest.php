@@ -20,7 +20,15 @@ class CloseShiftRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'closing_cash_counted' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_CLOSING_CASH],
+            'closing_cash_counted' => ['required', 'integer', 'min:0', 'max:'.self::MAX_CLOSING_CASH],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['closing_cash_counted' => 'counted cash'];
     }
 }

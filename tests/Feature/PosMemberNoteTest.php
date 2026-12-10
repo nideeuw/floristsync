@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\ShiftService;
 use Database\Seeders\RolesMenusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -39,6 +40,7 @@ class PosMemberNoteTest extends TestCase
             'role_id' => $cashierRole->id,
             'is_active' => true,
         ]);
+        app(ShiftService::class)->open($this->cashier);
 
         $this->member1 = User::factory()->create([
             'name' => 'Alice Johnson',

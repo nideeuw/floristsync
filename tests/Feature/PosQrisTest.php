@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\MidtransService;
 use App\Services\NotificationService;
+use App\Services\ShiftService;
 use App\Services\TransactionService;
 use Database\Seeders\RolesMenusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,6 +38,7 @@ class PosQrisTest extends TestCase
             'role_id' => $this->cashierRole->id,
             'is_active' => true,
         ]);
+        app(ShiftService::class)->open($this->cashier);
 
         $category = Category::create([
             'category_name' => 'Flowers',

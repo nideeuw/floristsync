@@ -140,7 +140,11 @@ class PosController extends Controller
         $data = $request->validated();
 
         $cashier = $request->user();
-        $shift = $shifts->current($cashier) ?? $shifts->open($cashier);
+        $shift = $shifts->current($cashier);
+
+        if (! $shift) {
+            return response()->json(['message' => 'No active shift found.'], 404);
+        }
 
         $shifts->setOpeningCash($shift, (int) $data['opening_cash']);
 
@@ -161,11 +165,7 @@ class PosController extends Controller
             return response()->json(['message' => 'No active shift found.'], 404);
         }
 
-        $counted = array_key_exists('closing_cash_counted', $data) && $data['closing_cash_counted'] !== null
-            ? (int) $data['closing_cash_counted']
-            : null;
-
-        $shifts->close($shift, $counted);
+        $shifts->close($shift, (int) $data['closing_cash_counted']);
         $reconciliation = $shifts->getCashReconciliation($shift);
 
         return response()->json([

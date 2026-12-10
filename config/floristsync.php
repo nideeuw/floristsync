@@ -16,8 +16,6 @@ return [
     'store_address' => env('STORE_ADDRESS', 'Jl. Merbabu No. 12, Malang'),
     'phone' => env('STORE_PHONE', '0812-3456-7890'),
 
-    'pos_cancel_window_minutes' => (int) env('POS_CANCEL_WINDOW_MINUTES', 30),
-
     // API token abilities per role (Sanctum). Keys are the role names from RolesMenusSeeder.
     // A token gets exactly the abilities of its user's role at login. Guard v1 routes with
     // "ability:<name>" (any of the listed) or "abilities:<a>,<b>" (all of the listed).

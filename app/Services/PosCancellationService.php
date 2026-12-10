@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\User;
-use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +34,7 @@ class PosCancellationService
 
         DB::transaction(function () use ($transaction, $cashier, $reason, $refundMethod) {
             $locked = Transaction::whereKey($transaction->id)
-                ->with(['payment', 'shift'])
+                ->with('payment')
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -55,23 +54,11 @@ class PosCancellationService
                 throw new DomainException('Only completed POS transactions can be cancelled.');
             }
 
-            $windowMinutes = (int) config('floristsync.pos_cancel_window_minutes', 30);
-            $createdOn = $locked->created_on ?? $locked->created_at ?? now();
-            if ($createdOn instanceof \DateTimeInterface) {
-                $createdOn = Carbon::instance($createdOn);
-            } else {
-                $createdOn = Carbon::parse($createdOn);
-            }
+            // Keeps the shift from being closed and counted while this sale is being cancelled.
+            $locked->setRelation('shift', Shift::whereKey($locked->shift_id)->sharedLock()->first());
 
-            if ($createdOn->copy()->addMinutes($windowMinutes)->lt(now())) {
+            if (! $locked->canBeCancelledAtPos()) {
                 throw new DomainException('Please ask the owner.');
-            }
-
-            if ($locked->shift_id) {
-                $shift = $locked->shift ?? Shift::find($locked->shift_id);
-                if (! $shift || $shift->closed_at !== null) {
-                    throw new DomainException('Please ask the owner.');
-                }
             }
 
             if ($locked->payment?->payment_method === 'qris' && $refundMethod !== 'qris_manual') {

@@ -22,7 +22,7 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 class="text-2xl font-bold">Cancel Transaction</h1>
-                    <p class="text-sm text-gray-600">Cancel today's POS transactions directly and restore stock to inventory.</p>
+                    <p class="text-sm text-gray-600">Sales made today in your active shift can be cancelled directly. Stock is returned to inventory.</p>
                 </div>
                 @if ($shift)
                 <div class="inline-flex items-center gap-2 self-start rounded-full border border-sage/40 bg-cream px-3.5 py-1.5 text-xs text-moss shadow-sm sm:self-auto">
@@ -50,13 +50,6 @@
                     </thead>
                     <tbody class="divide-y divide-blush">
                         @forelse ($transactions as $transaction)
-                        @php
-                            $windowMinutes = (int) config('floristsync.pos_cancel_window_minutes', 30);
-                            $createdOn = $transaction->created_on ?? $transaction->created_at;
-                            $isPastWindow = $createdOn && \Carbon\Carbon::parse($createdOn)->addMinutes($windowMinutes)->isPast();
-                            $isShiftClosed = $transaction->shift && ! $transaction->shift->isOpen();
-                            $requiresOwner = $isPastWindow || $isShiftClosed;
-                        @endphp
                         <tr class="{{ $transaction->status === 'cancelled' ? 'bg-gray-50/60' : 'hover:bg-cream/20' }} transition-colors">
                             <td class="px-4 py-3 font-mono text-xs font-semibold">
                                 {{ $transaction->order_number }}
@@ -95,12 +88,12 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 @if ($transaction->status === 'completed')
-                                    @if ($requiresOwner)
+                                    @if (! $transaction->canBeCancelledAtPos())
                                     <span class="inline-flex items-center text-xs font-semibold text-amber-700" title="Please ask the owner.">
                                         Please ask the owner.
                                     </span>
                                     @else
-                                    <button type="button"
+                                    <button type="button" data-testid="pos-cancel-open-{{ $transaction->order_number }}"
                                         @click="openCancel({
                                             id: {{ $transaction->id }},
                                             order: '{{ $transaction->order_number }}',
@@ -212,7 +205,7 @@
                         <button type="button" @click="closeCancel()" class="btn-secondary">
                             Keep Transaction
                         </button>
-                        <button type="submit"
+                        <button type="submit" data-testid="pos-cancel-submit"
                             class="inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
                             Confirm Cancellation
                         </button>

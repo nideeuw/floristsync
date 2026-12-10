@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\User;
+use DomainException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -19,20 +20,49 @@ class ShiftService
             ->first();
     }
 
+    /** Returns the active shift when there is one, so a double click never opens two shifts. */
     public function open(User $cashier, ?int $openingCash = 0): Shift
     {
-        $existing = $this->current($cashier);
-        if ($existing !== null) {
-            return $existing;
+        return DB::transaction(function () use ($cashier, $openingCash) {
+            User::whereKey($cashier->id)->lockForUpdate()->first();
+
+            $existing = $this->current($cashier);
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return Shift::create([
+                'cashier_id' => $cashier->id,
+                'opened_at' => now(),
+                'opening_cash' => $openingCash ?? 0,
+                'created_by' => $cashier->id,
+                'modified_by' => $cashier->id,
+            ]);
+        });
+    }
+
+    /**
+     * The shift a new sale belongs to. Call it inside a database transaction: the shared lock keeps the
+     * shift from being closed and counted before the sale is saved.
+     */
+    public function requireActive(User $cashier): Shift
+    {
+        $shift = Shift::active()
+            ->where('cashier_id', $cashier->id)
+            ->whereNull('closed_at')
+            ->latest('id')
+            ->sharedLock()
+            ->first();
+
+        if ($shift === null) {
+            throw new DomainException('No active shift. Open a shift before making a sale.');
         }
 
-        return Shift::create([
-            'cashier_id' => $cashier->id,
-            'opened_at' => now(),
-            'opening_cash' => $openingCash ?? 0,
-            'created_by' => $cashier->id,
-            'modified_by' => $cashier->id,
-        ]);
+        if ($shift->isStale()) {
+            throw new DomainException('Your shift from '.$shift->opened_at->format('d M Y').' is still open. Close it first.');
+        }
+
+        return $shift;
     }
 
     public function setOpeningCash(Shift $shift, int $amount): Shift
@@ -83,22 +113,28 @@ class ShiftService
 
     public function close(Shift $shift, ?int $countedCash = null): Shift
     {
-        if ($shift->closed_at === null) {
+        DB::transaction(function () use ($shift, $countedCash) {
+            $locked = Shift::whereKey($shift->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->closed_at !== null) {
+                return;
+            }
+
             $difference = null;
             if ($countedCash !== null) {
-                $reconciliation = $this->getCashReconciliation($shift);
+                $reconciliation = $this->getCashReconciliation($locked);
                 $difference = $countedCash - $reconciliation['expected_cash'];
             }
 
-            $shift->update([
+            $locked->update([
                 'closed_at' => now(),
                 'closing_cash_counted' => $countedCash,
                 'cash_difference' => $difference,
-                'modified_by' => Auth::id() ?? $shift->cashier_id,
+                'modified_by' => Auth::id() ?? $locked->cashier_id,
             ]);
-        }
+        });
 
-        return $shift;
+        return $shift->refresh();
     }
 
     public function getShiftSummary(?Shift $shift, User $cashier, int $perPage = 15): array

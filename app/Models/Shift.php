@@ -45,4 +45,10 @@ class Shift extends Model
     {
         return $this->closed_at === null;
     }
+
+    /** Still open, but from an earlier day. It must be closed before the cashier can sell again. */
+    public function isStale(): bool
+    {
+        return $this->isOpen() && $this->opened_at !== null && $this->opened_at->lt(today());
+    }
 }

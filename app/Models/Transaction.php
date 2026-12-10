@@ -152,6 +152,18 @@ class Transaction extends Model
             && $deadline->isFuture();
     }
 
+    /** A cashier may cancel a POS sale directly while it is from today and its shift is still the active one. */
+    public function canBeCancelledAtPos(): bool
+    {
+        return $this->transaction_type === self::TYPE_POS
+            && $this->status === self::COMPLETED
+            && $this->created_on !== null
+            && $this->created_on->isToday()
+            && $this->shift !== null
+            && $this->shift->isOpen()
+            && ! $this->shift->isStale();
+    }
+
     public function hasDeliverySchedule(): bool
     {
         return $this->delivery_date !== null || filled($this->card_message);

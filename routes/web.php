@@ -243,6 +243,8 @@ Route::prefix('pos')->name('cashier.')->group(function () {
         Route::get('history', [TransactionController::class, 'index'])
             ->middleware('menu.perm:cashier.history')->name('history');
 
+        Route::post('shift/open', [TransactionController::class, 'openShift'])
+            ->middleware('menu.perm:cashier.pos')->name('shift.open');
         Route::post('shift/close', [TransactionController::class, 'closeShift'])->name('shift.close');
         Route::post('shift/opening-cash', [TransactionController::class, 'updateOpeningCash'])->name('shift.opening-cash');
 
