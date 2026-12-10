@@ -45,11 +45,14 @@ class OrderController extends Controller
         return response()->json($orders);
     }
 
-    /** Guest or member: track an order using the order number. */
-    public function track(string $orderNumber, ShippingService $shipping): JsonResponse
+    /** Member: track one of their own online orders using the order number. */
+    public function track(Request $request, string $orderNumber, ShippingService $shipping): JsonResponse
     {
+        // Order numbers are guessable (date + sequential id), so only the owner may read the order.
         $transaction = Transaction::with('details.product:id,product_name', 'payment')
             ->whereOrderNumber($orderNumber)
+            ->where('transaction_type', Transaction::TYPE_ONLINE)
+            ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
         $tracking = null;

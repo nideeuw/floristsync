@@ -20,9 +20,9 @@ class AreaAuthService
      */
     public function attempt(Request $request, array $roles): void
     {
-        $key = Str::transliterate(
-            Str::lower((string) $request->input('email')) . '|' . $request->ip() . '|' . implode(',', $roles)
-        );
+        // One limit per account, shared by all three login doors. The IP is not part of the key:
+        // behind trustProxies('*') a client can choose its own IP with X-Forwarded-For.
+        $key = 'login:' . Str::transliterate(Str::lower(trim((string) $request->input('email'))));
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([

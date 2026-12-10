@@ -59,8 +59,6 @@ class RouteAccessControlTest extends TestCase
 
     private Transaction $adminTransaction;
 
-    private Transaction $posTransaction;
-
     private User $staff;
 
     protected function setUp(): void
@@ -72,11 +70,6 @@ class RouteAccessControlTest extends TestCase
         $this->category = Category::factory()->create();
         $this->product = Product::factory()->create(['category_id' => $this->category->id]);
         $this->adminTransaction = Transaction::factory()->processing()->create();
-        $this->posTransaction = Transaction::factory()->create([
-            'transaction_type' => Transaction::TYPE_POS,
-            'status' => Transaction::COMPLETED,
-            'cashier_id' => $this->userForRole(Role::CASHIER)->id,
-        ]);
 
         $this->staff = User::factory()->create([
             'role_id' => $this->roleId(Role::CASHIER),
@@ -399,6 +392,23 @@ class RouteAccessControlTest extends TestCase
     }
 
     /**
+     * A cashier may open the receipt of their own sale, not the one of another cashier.
+     */
+    public function test_cashier_cannot_open_the_receipt_of_another_cashier(): void
+    {
+        $owner = $this->userForRole(Role::CASHIER);
+        $sale = $this->posSaleBy($owner);
+
+        $this->actingAs($this->userForRole(Role::CASHIER))
+            ->get(route('cashier.receipt', $sale))
+            ->assertNotFound();
+
+        $this->actingAs($owner)
+            ->get(route('cashier.receipt', $sale))
+            ->assertOk();
+    }
+
+    /**
      * Every menu.perm argument used by routes must have a seeded menu row.
      */
     public function test_every_menu_perm_argument_has_a_seeded_menu(): void
@@ -462,7 +472,7 @@ class RouteAccessControlTest extends TestCase
             $params[$key] = match ($kind) {
                 'any' => $this->paramId($key),
                 'member_online', 'member_processing' => $this->memberOwnedTransaction($user, $kind)->id,
-                'pos' => $this->posTransaction->id,
+                'pos' => $this->posSaleBy($user)->id,
                 'own' => $this->ownNotification($user)->id,
                 default => throw new \InvalidArgumentException("Unknown fixture [{$kind}] for [{$key}]"),
             };
@@ -496,6 +506,15 @@ class RouteAccessControlTest extends TestCase
             'user_id' => $user->id,
             'transaction_type' => Transaction::TYPE_ONLINE,
             'status' => $status,
+        ]);
+    }
+
+    private function posSaleBy(User $cashier): Transaction
+    {
+        return Transaction::factory()->create([
+            'transaction_type' => Transaction::TYPE_POS,
+            'status' => Transaction::COMPLETED,
+            'cashier_id' => $cashier->id,
         ]);
     }
 

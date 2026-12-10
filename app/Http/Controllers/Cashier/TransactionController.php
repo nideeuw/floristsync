@@ -76,6 +76,9 @@ class TransactionController extends Controller
 
         abort_unless($transaction->transaction_type === Transaction::TYPE_POS, 404);
 
+        // A cashier may only print the receipts of their own sales (same rule as POS cancellation).
+        abort_unless((int) $transaction->cashier_id === (int) $request->user()->id, 404);
+
         $transaction->loadMissing('details.product', 'payment', 'cashier', 'user');
 
         $payment = $transaction->payment;
