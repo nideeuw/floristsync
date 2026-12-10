@@ -33,7 +33,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
     <div class="mt-4 flex flex-1 items-start justify-between gap-3 px-1">
         <div class="min-w-0">
             <a href="{{ route('products.show', $product) }}"
-                class="block font-display text-xl font-semibold leading-snug transition hover:text-moss md:text-2xl">
+                class="block font-display text-xl font-semibold leading-snug transition hover:text-moss md:text-2xl" data-testid="product-name">
                 {{ $product->product_name }}
             </a>
             <p class="mt-1 text-sm font-semibold text-moss">{{ rupiah($product->price) }}</p>

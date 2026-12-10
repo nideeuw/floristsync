@@ -12,7 +12,7 @@
         <x-member-field name="password_confirmation" label="Confirm password" type="password" icon="lock-keyhole"
             autocomplete="new-password" required />
 
-        <button class="btn-primary w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-50"
+        <button data-testid="register-submit" class="btn-primary w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="weak">Register</button>
     </form>
 

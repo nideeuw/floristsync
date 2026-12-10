@@ -32,7 +32,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
                 @if ($product->category)
                 <span class="eyebrow">{{ $product->category->category_name }}</span>
                 @endif
-                <h1 class="mt-3 font-display text-4xl font-semibold leading-tight md:text-6xl">{{ $product->product_name }}</h1>
+                <h1 class="mt-3 font-display text-4xl font-semibold leading-tight md:text-6xl" data-testid="product-title">{{ $product->product_name }}</h1>
                 <p class="mt-4 text-3xl font-bold text-moss">{{ rupiah($product->price) }}</p>
 
                 <div class="mt-5">
@@ -72,7 +72,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
                             <x-ui.icon name="plus" class="h-4 w-4" />
                         </button>
                     </div>
-                    <button class="btn-primary h-12 flex-1 px-8 text-base sm:flex-none">
+                    <button data-testid="add-to-cart" class="btn-primary h-12 flex-1 px-8 text-base sm:flex-none">
                         <x-ui.icon name="shopping-cart" class="h-5 w-5" />
                         Add to cart
                     </button>

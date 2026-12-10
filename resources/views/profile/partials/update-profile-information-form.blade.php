@@ -107,7 +107,7 @@
         </div>
 
         <div class="flex items-center gap-4">
-            <button class="btn-primary px-7 py-3">Save changes</button>
+            <button class="btn-primary px-7 py-3" data-testid="profile-save">Save changes</button>
 
             @if (session('status') === 'profile-updated')
                 <p x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 2500)"

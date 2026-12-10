@@ -36,10 +36,10 @@
                 </div>
 
                 @foreach ($items as $item)
-                <div class="flex items-center gap-3 rounded-[2rem] bg-white p-4 shadow-sm ring-1 ring-blush/60 sm:gap-5 sm:p-5">
+                <div data-testid="cart-item" class="flex items-center gap-3 rounded-[2rem] bg-white p-4 shadow-sm ring-1 ring-blush/60 sm:gap-5 sm:p-5">
                     {{-- Checkbox per item --}}
                     <label class="flex shrink-0 cursor-pointer items-center pr-1 select-none">
-                        <input type="checkbox" :value="{{ $item->product->id }}" x-model.number="selected"
+                        <input type="checkbox" data-testid="cart-item-select" :value="{{ $item->product->id }}" x-model.number="selected"
                             class="h-5 w-5 rounded border-blush text-moss focus:ring-sage accent-moss"
                             aria-label="Select {{ $item->product->product_name }}">
                     </label>
@@ -56,7 +56,7 @@
                                     {{ $item->product->category->category_name }}
                                 </span>
                                 @endif
-                                <a href="{{ route('products.show', $item->product) }}"
+                                <a href="{{ route('products.show', $item->product) }}" data-testid="cart-item-name"
                                     class="block font-display text-xl font-semibold leading-snug transition hover:text-moss sm:text-2xl">
                                     {{ $item->product->product_name }}
                                 </a>
@@ -73,13 +73,13 @@
                                 <input type="number" name="qty" value="{{ $item->qty }}" min="0"
                                     max="{{ $item->product->stock }}" class="input w-20 rounded-full text-center"
                                     aria-label="Quantity">
-                                <button class="btn-outline px-4 py-2 text-xs">Update</button>
+                                <button class="btn-outline px-4 py-2 text-xs" data-testid="cart-item-update">Update</button>
                             </form>
 
                             <form method="POST" action="{{ route('cart.remove', $item->product) }}">
                                 @csrf
                                 @method('DELETE')
-                                <button class="inline-flex items-center gap-1 text-xs font-semibold text-red-600 transition hover:underline">
+                                <button data-testid="cart-item-remove" class="inline-flex items-center gap-1 text-xs font-semibold text-red-600 transition hover:underline">
                                     <x-ui.icon name="trash-2" class="h-4 w-4" />
                                     Remove
                                 </button>
@@ -106,19 +106,19 @@
                         <span class="text-2xl font-bold text-moss" x-text="rupiah(selectedSubtotal)">{{ rupiah($subtotal) }}</span>
                     </div>
 
-                    <form method="GET" action="{{ route('checkout') }}" class="mt-6">
+                    <form method="GET" action="{{ route('checkout') }}" class="mt-6" data-testid="cart-checkout-form">
                         <template x-for="id in selected" :key="id">
                             <input type="hidden" name="selected[]" :value="id">
                         </template>
 
                         @auth
-                        <button type="submit" :disabled="selected.length === 0"
+                        <button type="submit" data-testid="cart-checkout" :disabled="selected.length === 0"
                             class="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
                             Proceed to checkout
                             <x-ui.icon name="arrow-right" class="h-4 w-4" />
                         </button>
                         @else
-                        <button type="submit" :disabled="selected.length === 0"
+                        <button type="submit" data-testid="cart-checkout" :disabled="selected.length === 0"
                             class="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
                             Log in to checkout
                         </button>

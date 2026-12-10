@@ -30,7 +30,7 @@
                 $cancelState = $order->cancel_request_status;
                 $reasonFailed = $errors->has('reason') && (int) old('cancel_order_id') === (int) $order->id;
             @endphp
-            <div id="{{ $isSelected ? 'selected-order' : 'order-'.$order->id }}" class="scroll-mt-24 space-y-3">
+            <div data-testid="order-{{ $order->order_number }}" id="{{ $isSelected ? 'selected-order' : 'order-'.$order->id }}" class="scroll-mt-24 space-y-3">
                 <div x-data="{ open: {{ $reasonFailed ? 'true' : 'false' }} }"
                     class="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-white p-5 shadow-sm ring-1 transition hover:shadow-md
                             {{ $isSelected ? 'ring-2 ring-sage' : 'ring-blush/60' }}">
@@ -50,7 +50,7 @@
                         <a href="{{ $isSelected
                                 ? route('track', ['page' => $orders->currentPage()])
                                 : route('track', ['order' => $order->order_number, 'page' => $orders->currentPage()]).'#selected-order' }}"
-                            class="btn-primary">{{ $isSelected ? 'Hide status' : 'View status' }}</a>
+                            class="btn-primary" data-testid="order-status-{{ $order->order_number }}">{{ $isSelected ? 'Hide status' : 'View status' }}</a>
 
                         @if ($order->canResumePayment())
                         <form method="POST" action="{{ route('track.pay.resume', $order) }}" class="inline">@csrf<button type="submit" class="btn-primary">Pay now</button></form>
@@ -59,11 +59,11 @@
 
                         @if ($canCancel)
                             @if ($cancelState === \App\Models\Transaction::CANCEL_PENDING)
-                            <span class="text-xs text-ink/60">Cancellation requested</span>
+                            <span class="text-xs text-ink/60" data-testid="order-cancel-requested">Cancellation requested</span>
                             @elseif ($cancelState === \App\Models\Transaction::CANCEL_REJECTED)
                             <span class="text-xs text-ink/60">Cancellation request declined. Please contact us via WhatsApp.</span>
                             @else
-                            <button type="button" @click="open = ! open"
+                            <button type="button" data-testid="order-cancel-{{ $order->order_number }}" @click="open = ! open"
                                 class="rounded-full border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
                                 Cancel order
                             </button>
@@ -96,7 +96,7 @@
                                 : 'Your unpaid order will be cancelled right away.' }}
                         </p>
 
-                        <button class="rounded-full border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                        <button data-testid="order-cancel-submit" class="rounded-full border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
                             Confirm cancellation
                         </button>
                     </form>

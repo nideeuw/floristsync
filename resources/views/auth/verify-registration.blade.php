@@ -7,7 +7,7 @@
         <x-member-field name="code" label="Verification code" icon="key-round" autocomplete="one-time-code"
             inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus />
 
-        <button class="btn-primary w-full py-3 text-base">Verify and create account</button>
+        <button class="btn-primary w-full py-3 text-base" data-testid="verify-submit">Verify and create account</button>
     </form>
 
     <div class="mt-4 flex flex-col items-center gap-2 text-sm text-ink/70" x-data="{ left: {{ (int) $cooldown }} }"

@@ -118,7 +118,7 @@
                         {{-- Destination search --}}
                         <div class="relative md:col-span-2" @click.outside="results = []">
                             <label for="checkout_destination" class="mb-1 block text-sm font-medium">City / district</label>
-                            <input type="text" name="destination" id="checkout_destination" autocomplete="off"
+                            <input type="text" name="destination" id="checkout_destination" data-testid="checkout-destination" autocomplete="off"
                                 @class(['input', 'border-red-400 ring-1 ring-red-300' => $errors->has('destination_id')])
                                 @if ($errors->has('destination_id')) aria-invalid="true" @endif
                                 placeholder="Type at least 3 letters, then pick a place"
@@ -131,7 +131,7 @@
                                 class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-2xl border border-blush bg-white shadow-xl">
                                 <template x-for="place in results" :key="place.id">
                                     <li>
-                                        <button type="button" @click="pickDestination(place)"
+                                        <button type="button" data-testid="checkout-destination-option" @click="pickDestination(place)"
                                             class="block w-full px-4 py-2.5 text-left text-sm hover:bg-blush/40"
                                             x-text="place.label || [place.subdistrict_name, place.district_name, place.city_name, place.province_name].filter(Boolean).join(', ')"></button>
                                     </li>
@@ -176,7 +176,7 @@
                                             <template x-for="option in group.items" :key="option.service">
                                                 <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-blush p-3 transition hover:bg-blush/20"
                                                     :class="service === option.service ? 'border-moss bg-sage/10 ring-2 ring-sage/40' : ''">
-                                                    <input type="radio" name="service" :value="option.service" x-model="service" class="mt-1 accent-moss">
+                                                    <input type="radio" name="service" data-testid="checkout-service" :value="option.service" x-model="service" class="mt-1 accent-moss">
                                                     <span class="text-sm">
                                                         <span class="block font-semibold" x-text="option.label || option.service"></span>
                                                         <template x-if="!option.label && option.description">
@@ -305,15 +305,15 @@
                         </div>
                         <div class="flex justify-between">
                             <span class="text-ink/70">Shipping</span>
-                            <span x-text="method === 'pickup' ? 'Free' : (selected ? rupiah(shipping) : 'Select a service')"></span>
+                            <span data-testid="checkout-shipping" x-text="method === 'pickup' ? 'Free' : (selected ? rupiah(shipping) : 'Select a service')"></span>
                         </div>
                         <div class="flex items-end justify-between pt-3">
                             <span class="font-semibold">Total</span>
-                            <span class="text-2xl font-bold text-moss" x-text="rupiah(total)"></span>
+                            <span class="text-2xl font-bold text-moss" data-testid="checkout-total" x-text="rupiah(total)"></span>
                         </div>
                     </div>
 
-                    <button class="btn-primary mt-6 w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
+                    <button data-testid="place-order" class="btn-primary mt-6 w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
                         :disabled="!canSubmit || submitting"
                         x-text="submitting ? 'Placing your order...' : 'Place order &amp; pay'">Place order &amp; pay</button>
                     <p class="mt-3 text-center text-xs text-ink/50">Final shipping cost is confirmed by the server. Payment via Midtrans (card, QRIS, e-wallet).</p>

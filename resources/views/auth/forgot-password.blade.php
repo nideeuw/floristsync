@@ -10,7 +10,7 @@
 
         <x-member-field name="email" label="Email" type="email" icon="mail" required autofocus />
 
-        <button class="btn-primary w-full py-3.5 text-base">Email reset link</button>
+        <button class="btn-primary w-full py-3.5 text-base" data-testid="forgot-submit">Email reset link</button>
     </form>
 
     <p class="mt-8 text-center text-sm">

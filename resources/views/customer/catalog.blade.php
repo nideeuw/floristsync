@@ -30,7 +30,7 @@
                 </select>
 
                 <div class="flex gap-2 md:col-span-2">
-                    <button class="btn-primary flex-1">Apply</button>
+                    <button class="btn-primary flex-1" data-testid="catalog-apply">Apply</button>
                     <a href="{{ route('catalog') }}" class="btn-outline flex-1">Reset</a>
                 </div>
             </div>

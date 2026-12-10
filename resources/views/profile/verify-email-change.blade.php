@@ -17,7 +17,7 @@
                 <x-ui.field name="code" label="Verification code" autocomplete="one-time-code" inputmode="numeric"
                     pattern="[0-9]{6}" maxlength="6" required autofocus />
 
-                <button class="btn-primary w-full py-3">Confirm new email</button>
+                <button class="btn-primary w-full py-3" data-testid="email-change-submit">Confirm new email</button>
             </form>
 
             <div class="mt-4 flex flex-col items-center gap-2 text-sm text-ink/70" x-data="{ left: {{ (int) $cooldown }} }"
