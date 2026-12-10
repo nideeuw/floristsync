@@ -6,6 +6,6 @@
 
         <x-ui.field name="password" label="Your password" type="password" autocomplete="current-password" required autofocus />
 
-        <button class="btn-primary w-full py-3">Confirm</button>
+        <button class="btn-primary w-full py-3" data-testid="confirm-password-submit">Confirm</button>
     </form>
 </x-auth-card>

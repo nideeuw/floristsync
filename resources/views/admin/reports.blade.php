@@ -13,18 +13,18 @@
 
 <x-staff-layout title="Reports" subtitle="Sales, products, stock and cancellations">
     <x-slot:actions>
-        <a href="{{ route('admin.reports.export.pdf', $exportParams) }}" class="btn-outline">Export PDF</a>
-        <a href="{{ route('admin.reports.export.excel', $exportParams) }}" class="btn-outline">Export Excel</a>
+        <a href="{{ route('admin.reports.export.pdf', $exportParams) }}" class="btn-outline" data-testid="report-export-pdf">Export PDF</a>
+        <a href="{{ route('admin.reports.export.excel', $exportParams) }}" class="btn-outline" data-testid="report-export-excel">Export Excel</a>
     </x-slot:actions>
 
     @if ($errors->any())
-    <div class="mb-4 rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800">{{ $errors->first() }}</div>
+    <div class="mb-4 rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800" data-testid="report-error">{{ $errors->first() }}</div>
     @endif
 
     {{-- Tabs --}}
     <nav class="mb-4 flex gap-1 overflow-x-auto border-b border-blush" aria-label="Report tabs">
         @foreach ($tabs as $key => $label)
-        <a href="{{ route('admin.reports', ['tab' => $key] + $keep) }}"
+        <a href="{{ route('admin.reports', ['tab' => $key] + $keep) }}" data-testid="report-tab-{{ $key }}"
             @class([
                 'whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition',
                 'border-moss text-moss' => $tab === $key,
@@ -99,7 +99,7 @@
             @endif
 
             <div class="flex items-end gap-2">
-                <button class="btn-primary">Apply</button>
+                <button class="btn-primary" data-testid="report-apply">Apply</button>
                 <a href="{{ route('admin.reports', ['tab' => $tab]) }}" class="btn-outline">Reset</a>
             </div>
         </div>
@@ -126,7 +126,7 @@
 
         <x-slot:body>
             @forelse ($rows as $row)
-            <tr>
+            <tr data-testid="report-row">
                 @foreach ($columns as $column)
                 <td @class([
                     'text-right' => in_array($column['type'], ['int', 'money'], true),
