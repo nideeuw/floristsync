@@ -67,7 +67,7 @@ $otherKey = collect($errors->keys())->diff(['email', 'password'])->first();
                             @endif
                         </div>
 
-                        <button class="btn-primary w-full py-3.5 text-base">{{ $button }}</button>
+                        <button class="btn-primary w-full py-3.5 text-base" data-testid="login-submit">{{ $button }}</button>
                     </form>
 
                     {{ $slot }}

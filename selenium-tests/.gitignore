@@ -1,0 +1,10 @@
+# local files
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+server.log
+screenshots/
+last-run.json
+last-run.txt
+*.log

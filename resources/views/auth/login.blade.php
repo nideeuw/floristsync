@@ -23,7 +23,7 @@ $forgot = Route::has('password.request') ? route('password.request') : null;
             @endif
         </div>
 
-        <button class="btn-primary w-full py-3.5 text-base">Log in</button>
+        <button class="btn-primary w-full py-3.5 text-base" data-testid="login-submit">Log in</button>
     </form>
 
     <p class="mt-8 text-center text-sm text-ink/70">
