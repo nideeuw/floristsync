@@ -5,7 +5,7 @@
         @include('admin.products._form')
 
         <div class="mt-6 flex gap-2">
-            <button class="btn-primary">Save</button>
+            <button class="btn-primary" data-testid="product-save">Save</button>
             <a href="{{ route('admin.products.index') }}" class="btn-outline">Cancel</a>
         </div>
     </form>

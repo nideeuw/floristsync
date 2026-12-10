@@ -42,7 +42,7 @@
         </div>
 
         <div class="mt-6 flex gap-2">
-            <button class="btn-primary">Save</button>
+            <button class="btn-primary" data-testid="adjust-submit">Save</button>
             <a href="{{ route('admin.stock.index') }}" class="btn-outline">Cancel</a>
         </div>
     </form>

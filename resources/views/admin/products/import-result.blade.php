@@ -34,7 +34,7 @@
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
             @foreach ([['Rows read', $import['total']], ['Created', $import['created']], ['Updated', $import['updated']], ['Unchanged', $import['unchanged']]] as [$label, $value])
             <div class="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-blush/60">
-                <p class="text-2xl font-bold text-moss">{{ number_format((int) $value, 0, ',', '.') }}</p>
+                <p class="text-2xl font-bold text-moss" data-testid="import-{{ \Illuminate\Support\Str::slug($label) }}">{{ number_format((int) $value, 0, ',', '.') }}</p>
                 <p class="text-xs text-ink/60">{{ $label }}</p>
             </div>
             @endforeach
@@ -55,7 +55,7 @@
                     </thead>
                     <tbody>
                         @foreach ($import['failed'] as $row)
-                        <tr class="border-b border-blush/40 align-top">
+                        <tr class="border-b border-blush/40 align-top" data-testid="import-failed-row">
                             <td class="py-2 pr-4 font-semibold">{{ $row['line'] }}</td>
                             <td class="py-2 text-red-700">
                                 @foreach ($row['errors'] as $error)

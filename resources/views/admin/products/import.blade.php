@@ -19,7 +19,7 @@
                     <p class="mt-1 text-xs text-ink/60">CSV or TXT, up to {{ $maxMb }} MB and {{ number_format($maxRows, 0, ',', '.') }} rows. Comma or semicolon separated.</p>
                 </div>
 
-                <button class="btn-primary px-7 py-3">Upload and import</button>
+                <button class="btn-primary px-7 py-3" data-testid="import-submit">Upload and import</button>
             </form>
         </div>
 

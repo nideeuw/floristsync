@@ -7,7 +7,7 @@
             @include('admin.products._form', ['product' => $product])
 
             <div class="mt-6 flex gap-2">
-                <button class="btn-primary">Update</button>
+                <button class="btn-primary" data-testid="product-update">Update</button>
                 <a href="{{ route('admin.products.index') }}" class="btn-outline">Cancel</a>
             </div>
         </form>
