@@ -68,6 +68,7 @@ class TransactionService
                 'payment_method' => $paymentMethod,
                 'payment_status' => $isQris ? 'pending' : 'settlement',
                 'amount' => $subtotal,
+                'cash_received' => $paymentMethod === 'cash' ? $paidAmount : null,
                 'payment_date' => $isQris ? null : now(),
             ]);
 

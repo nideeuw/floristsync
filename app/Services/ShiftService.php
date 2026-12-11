@@ -82,10 +82,14 @@ class ShiftService
 
     public function setOpeningCash(Shift $shift, int $amount): Shift
     {
+        $before = ['opening_cash' => (int) $shift->opening_cash];
+
         $shift->update([
             'opening_cash' => max(0, $amount),
             'modified_by' => Auth::id() ?? $shift->cashier_id,
         ]);
+
+        app(AuditService::class)->logChanges('shift.opening_cash_changed', 'shift', $shift->id, $before, ['opening_cash' => (int) $shift->opening_cash]);
 
         return $shift;
     }

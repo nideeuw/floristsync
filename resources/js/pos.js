@@ -41,7 +41,7 @@ export default () => ({
 
         this.load();
         // No polling while the tab is in the background. It refreshes as soon as the cashier is back.
-        setInterval(() => { if (! document.hidden) this.load(); }, 15000);
+        setInterval(() => { if (! document.hidden) this.load(); }, 30000);
         document.addEventListener('visibilitychange', () => { if (! document.hidden) this.load(); });
     },
 
@@ -397,7 +397,7 @@ export default () => ({
     },
 
     get receiptUrl() {
-        return this.success ? this.success.receipt_url + '?paid=' + this.success.paid : '#';
+        return this.success ? this.success.receipt_url : '#';
     },
 
     newOrder() {

@@ -20,6 +20,7 @@ class Payment extends Model
         'payment_status',
         'payment_proof',
         'amount',
+        'cash_received',
         'payment_date',
         'refund_status',
         'refund_amount',

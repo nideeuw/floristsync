@@ -2,7 +2,7 @@
 $isValid = $isValid ?? false;
 $message = $message ?? 'Receipt is not available for this transaction.';
 $isCash = $transaction->payment?->payment_method === 'cash';
-$paid = request()->has('paid') ? (int) request('paid') : (int) $transaction->total;
+$paid = (int) ($transaction->payment?->cash_received ?? $transaction->total);
 $change = $isCash ? max(0, $paid - $transaction->total) : null;
 $storeName = $storeName ?? config('app.name', 'FloristSync');
 $storeAddress = $storeAddress ?? null;
