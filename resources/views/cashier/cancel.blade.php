@@ -1,5 +1,5 @@
 <x-pos-layout title="Cancel Transaction">
-    <div class="h-[calc(100vh-3.5rem)] overflow-y-auto p-6" x-data="{
+    <div class="h-full overflow-y-auto p-3 sm:p-6" x-data="{
         activeTx: null,
         refundMethod: 'cash',
         mode: 'cancel',
@@ -13,6 +13,18 @@
             } else {
                 this.refundMethod = 'cash';
             }
+        },
+        releasing: null,
+        // A QRIS sale the cashier left unfinished. Asking Midtrans first, so a paid sale is never cancelled.
+        async releaseQris(id) {
+            this.releasing = id;
+            const url = '/api/pos/transactions/' + id + '/qris';
+            const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content };
+            const check = await fetch(url, { headers });
+            if (check.ok && (await check.json()).transaction_status === 'pending_payment') {
+                await fetch(url, { method: 'DELETE', headers });
+            }
+            window.location.reload();
         },
         closeCancel() {
             this.activeTx = null;
@@ -130,6 +142,12 @@
                                         <span>Cancel</span>
                                     </button>
                                     @endif
+                                @elseif ($transaction->status === 'pending_payment' && $transaction->payment?->payment_method === 'qris')
+                                <button type="button" data-testid="pos-release-{{ $transaction->order_number }}"
+                                    @click="releaseQris({{ $transaction->id }})" :disabled="releasing !== null"
+                                    class="rounded-full border border-red-200 bg-red-50/70 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50">
+                                    Cancel unpaid QRIS
+                                </button>
                                 @elseif ($transaction->status === 'cancelled')
                                 <span class="text-xs text-gray-400">Cancelled</span>
                                 @else
@@ -240,7 +258,7 @@
                             <option value="qris_manual">QRIS Manual</option>
                         </select>
                         <p x-show="activeTx?.paymentMethod === 'qris'" class="mt-1 text-[11px] text-amber-700 font-medium">
-                            QRIS transactions must be refunded with qris_manual.
+                            QRIS transactions must be refunded with QRIS Manual.
                         </p>
                         <p x-show="activeTx?.paymentMethod !== 'qris'" class="mt-1 text-[11px] text-gray-400">
                             Select how the customer gets the money back.

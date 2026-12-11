@@ -8,20 +8,20 @@
         data-login-url="{{ route('cashier.login') }}"
         data-opening-cash="{{ (int) ($shift?->opening_cash ?? 0) }}"
         x-on:keydown.window.f2.prevent="$refs.search.focus()"
-        class="flex h-full gap-3">
+        class="flex h-full flex-col gap-3 overflow-y-auto md:flex-row md:overflow-hidden">
 
         {{-- ================= Left: products ================= --}}
-        <section class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-blush/40">
+        <section class="flex h-[70vh] min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-blush/40 md:h-auto md:flex-1 md:shrink">
             <div class="space-y-3 border-b border-blush/60 bg-white p-4">
-                <div class="flex items-center gap-3">
-                    <input x-ref="search" x-model="search" type="text" data-testid="pos-search" placeholder="Search product (F2)" class="input flex-1"
+                <div class="flex flex-wrap items-center gap-3">
+                    <input x-ref="search" x-model="search" type="text" data-testid="pos-search" placeholder="Search product (F2)" class="input min-w-[10rem] flex-1"
                         x-on:keydown.enter="if (filtered.length === 1) { add(filtered[0]); search = ''; }">
                     <div class="flex items-center gap-1.5 shrink-0 rounded-xl border border-blush bg-cream/40 px-2.5 py-1 text-xs">
                         <span class="text-gray-500 font-medium">Opening Cash:</span>
                         <span class="font-bold text-moss">Rp</span>
                         <input type="number" min="0" x-model="openingCash" x-on:change="saveOpeningCash()"
                             placeholder="0" class="w-24 rounded-lg border border-blush bg-white px-2 py-0.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-moss">
-                        <span x-show="openingCashSaved" x-cloak class="text-[10px] font-bold text-moss">✓</span>
+                        <span x-show="openingCashSaved" x-cloak class="text-xs font-bold text-moss">✓</span>
                     </div>
                     <button type="button" x-on:click="load()" :disabled="refreshing" class="btn-outline shrink-0 disabled:opacity-50" title="Refresh stock">↻</button>
                 </div>
@@ -45,14 +45,14 @@
                     <p class="mt-2">No products found.</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     <template x-for="p in filtered" :key="p.id">
                         <button type="button" data-testid="pos-product" x-on:click="add(p)" :disabled="p.stock < 1"
                             class="card flex flex-col overflow-hidden text-left transition hover:border-petal hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
                             <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden"
                                 :class="['bg-blush', 'bg-petal/50', 'bg-sage/40', 'bg-cream'][p.id % 4]">
                                 <template x-if="p.image && p.image.startsWith('product-images/')">
-                                    <img :src="storageUrl + '/' + p.image" alt="" class="h-full w-full object-cover">
+                                    <img :src="storageUrl + '/' + p.image" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
                                 </template>
                                 <template x-if="!(p.image && p.image.startsWith('product-images/'))">
                                     <span class="text-5xl" x-text="emojis[p.id % 6]"></span>
@@ -74,7 +74,7 @@
         </section>
 
         {{-- ================= Right: cart and payment ================= --}}
-        <aside class="flex w-full max-w-sm shrink-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-blush/40 sm:w-96">
+        <aside class="flex w-full shrink-0 flex-col rounded-2xl bg-white ring-1 ring-blush/40 md:w-80 md:overflow-hidden lg:w-96">
             <div class="flex items-center justify-between border-b border-blush/60 px-4 py-3">
                 <div>
                     <div class="font-bold">Current Order</div>
@@ -94,15 +94,15 @@
                     <div class="fs-row-in rounded-xl border border-blush p-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="text-sm font-semibold leading-snug" x-text="item.product_name"></div>
-                            <button type="button" x-on:click="remove(item)" class="text-gray-400 hover:text-red-600" aria-label="Remove">✕</button>
+                            <button type="button" x-on:click="remove(item)" class="-m-2 p-2 text-gray-400 hover:text-red-600" aria-label="Remove">✕</button>
                         </div>
 
                         <div class="mt-2 flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <button type="button" x-on:click="dec(item)" class="h-8 w-8 rounded-full bg-blush font-bold hover:bg-petal">-</button>
+                                <button type="button" x-on:click="dec(item)" class="h-10 w-10 rounded-full bg-blush font-bold hover:bg-petal">-</button>
                                 <span class="w-6 text-center font-semibold" x-text="item.qty"></span>
                                 <button type="button" x-on:click="inc(item)" :disabled="item.qty >= item.stock"
-                                    class="h-8 w-8 rounded-full bg-blush font-bold hover:bg-petal disabled:opacity-40">+</button>
+                                    class="h-10 w-10 rounded-full bg-blush font-bold hover:bg-petal disabled:opacity-40">+</button>
                             </div>
                             <div class="font-bold" x-text="rupiah(item.price * item.qty)"></div>
                         </div>
@@ -155,9 +155,9 @@
                                         class="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-blush/40">
                                         <div class="truncate pr-2">
                                             <div class="font-semibold text-ink truncate" x-text="m.name"></div>
-                                            <div class="text-[10px] text-gray-500" x-text="'ID #' + m.id + (m.phone ? ' · ' + m.phone : '')"></div>
+                                            <div class="text-xs text-gray-500" x-text="'ID #' + m.id + (m.phone ? ' · ' + m.phone : '')"></div>
                                         </div>
-                                        <span class="rounded bg-moss/10 px-1.5 py-0.5 text-[10px] font-semibold text-moss shrink-0">Select</span>
+                                        <span class="rounded bg-moss/10 px-1.5 py-0.5 text-xs font-semibold text-moss shrink-0">Select</span>
                                     </button>
                                 </template>
                             </div>
@@ -238,7 +238,7 @@
         {{-- ================= QRIS Payment modal ================= --}}
         <div x-show="qris" x-cloak x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm">
-            <div class="card w-full max-w-md p-6 text-center ring-1 ring-blush/60 shadow-2xl">
+            <div class="card max-h-[90vh] w-full max-w-md overflow-y-auto p-6 text-center ring-1 ring-blush/60 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-blush/70 pb-3">
                     <div class="text-left">
                         <span class="eyebrow">QRIS Payment</span>
@@ -274,7 +274,7 @@
         {{-- ================= Success modal ================= --}}
         <div x-show="success" x-cloak x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
-            <div class="card fs-pop-card w-full max-w-sm p-6 text-center">
+            <div class="card fs-pop-card max-h-[90vh] w-full max-w-sm overflow-y-auto p-6 text-center">
                 <div class="fs-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-moss text-2xl text-white">✓</div>
                 <h2 class="mt-3 text-xl font-bold" data-testid="pos-success">Payment successful</h2>
                 <p class="text-sm text-gray-500" data-testid="pos-success-order" x-text="success ? 'Order #' + success.id : ''"></p>

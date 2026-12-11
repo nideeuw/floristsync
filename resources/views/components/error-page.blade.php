@@ -33,7 +33,7 @@
 <x-dynamic-component :component="$layout" :title="$code . ' - ' . $title">
     <div @class([
         'flex items-center justify-center',
-        'h-[calc(100vh-3.5rem)] overflow-y-auto p-4 sm:p-6' => $layout === 'pos-layout',
+        'h-full overflow-y-auto p-4 sm:p-6' => $layout === 'pos-layout',
         'px-4 py-8' => $layout === 'bare-layout',
         'px-4 py-12 sm:py-20' => ! in_array($layout, ['pos-layout', 'bare-layout']),
     ])>

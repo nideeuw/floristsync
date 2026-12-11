@@ -30,9 +30,11 @@ def test_receipt_of_cash_sale(as_role):
     driver = as_role("cashier", create_staff("cashier"))
     open_shift(driver)
     tx_id, number = sell(driver, name, 50000)
-    open_page(driver, f"/pos/receipt/{tx_id}")
+    open_page(driver, f"/pos/receipt/{tx_id}?paid=999999")
     wait_text(driver, number)
     wait_text(driver, name)
+    # The cash received comes from the database, not from the address.
+    wait_text(driver, "Rp 50.000")
 
 
 @pytest.mark.tc("AT-CSH-012")
@@ -46,6 +48,23 @@ def test_cash_short_blocks_payment(as_role):
     wait(driver).until(lambda _: "Cash is short by" in error.text)
     assert not find(driver, by_testid("pos-pay")).is_enabled()
     assert query("SELECT count(*) FROM transaction_details WHERE product_id = %s", (pid,))[0][0] == 0
+
+
+@pytest.mark.tc("AT-CSH-013")
+def test_sales_screen_fits_a_phone(as_role):
+    create_product(price=45000)
+    driver = as_role("cashier", create_staff("cashier"))
+    open_shift(driver)
+    driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
+                           {"width": 375, "height": 667, "deviceScaleFactor": 1, "mobile": True})
+    open_page(driver, "/pos")
+    search = find(driver, by_testid("pos-search"))
+    wait(driver).until(lambda _: search.is_displayed())
+    products_width, page_width = driver.execute_script(
+        "return [arguments[0].closest('section').getBoundingClientRect().width,"
+        " document.documentElement.scrollWidth]", search)
+    assert products_width > 300
+    assert page_width <= 375
 
 
 def open_cancel(driver, number):

@@ -1,5 +1,5 @@
 <x-pos-layout title="History">
-    <div x-data="{ openCloseModal: {{ request()->boolean('close') || $errors->has('closing_cash_counted') ? 'true' : 'false' }}, counted: '' }" class="h-[calc(100vh-3.5rem)] overflow-y-auto p-6">
+    <div x-data="{ openCloseModal: {{ request()->boolean('close') || $errors->has('closing_cash_counted') ? 'true' : 'false' }}, counted: '' }" class="h-full overflow-y-auto p-3 sm:p-6">
         <div class="mx-auto max-w-5xl">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -219,7 +219,7 @@
         @if ($shift && $shift->isOpen())
         <div x-show="openCloseModal" x-cloak x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm">
-            <div class="card w-full max-w-md p-6 text-left ring-1 ring-blush/60 shadow-2xl">
+            <div class="card max-h-[90vh] w-full max-w-md overflow-y-auto p-6 text-left ring-1 ring-blush/60 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-blush/70 pb-3">
                     <div>
                         <span class="eyebrow text-xs uppercase tracking-wider text-gray-500">Cash Drawer Reconciliation</span>
