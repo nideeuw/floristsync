@@ -1,6 +1,6 @@
 @props([
-    'status' => 'qris.status',
-    'qrUrl' => 'qris.qr_url',
+    'status' => 'qris?.status',
+    'qrUrl' => 'qris?.qr_url',
     'error' => 'qris?.error',
     'generatingText' => 'Generating QRIS code with Midtrans...',
     'waitingText' => 'Waiting for customer payment...',

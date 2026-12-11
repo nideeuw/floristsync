@@ -140,7 +140,7 @@
                 </button>
 
                 @if ($fixed)
-                    <div class="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 text-center leading-tight sm:block"
+                    <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center leading-tight"
                         x-data="{ now: new Date() }" x-init="setInterval(() => now = new Date(), 1000)">
                         <div class="font-mono text-sm font-semibold" x-text="now.toLocaleTimeString('en-GB')"></div>
                         <div class="text-xs text-ink/60"

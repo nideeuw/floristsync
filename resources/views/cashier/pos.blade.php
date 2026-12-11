@@ -74,7 +74,7 @@
         </section>
 
         {{-- ================= Right: cart and payment ================= --}}
-        <aside class="flex w-full shrink-0 flex-col rounded-2xl bg-white ring-1 ring-blush/40 md:w-80 md:overflow-hidden lg:w-96">
+        <aside x-ref="order" class="flex w-full shrink-0 flex-col rounded-2xl bg-white ring-1 ring-blush/40 md:w-80 md:overflow-hidden lg:w-96">
             <div class="flex items-center justify-between border-b border-blush/60 px-4 py-3">
                 <div>
                     <div class="font-bold">Current Order</div>
@@ -234,6 +234,16 @@
                 </button>
             </div>
         </aside>
+
+        {{-- Phone: the order panel is below the products, so this bar jumps to the payment --}}
+        <div x-data="{ seen: false }" x-init="new IntersectionObserver(([e]) => seen = e.isIntersecting, { threshold: 0.2 }).observe($refs.order)">
+            <button type="button" data-testid="pos-jump-pay" x-show="cart.length && ! seen" x-cloak
+                x-on:click="$refs.order.scrollIntoView({ behavior: 'smooth', block: 'end' })"
+                class="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-full bg-moss px-5 py-3.5 text-sm font-semibold text-white shadow-xl md:hidden">
+                <span x-text="itemCount + ' item(s) · ' + rupiah(total)"></span>
+                <span>Pay &darr;</span>
+            </button>
+        </div>
 
         {{-- ================= QRIS Payment modal ================= --}}
         <div x-show="qris" x-cloak x-transition.opacity
