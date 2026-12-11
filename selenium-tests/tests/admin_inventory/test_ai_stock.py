@@ -62,6 +62,18 @@ def test_bad_adjustment_is_rejected(as_role, change, message):
     assert stock_of(pid) == 5
 
 
+@pytest.mark.tc("AT-AI-025")
+def test_remove_stock_from_product_page(as_role):
+    pid, _ = create_product(stock=5)
+    driver = as_role("admin_inventory")
+    open_page(driver, f"/admin/products/{pid}/edit")
+    type_into(driver, "change", "-2")
+    select_by_text(driver, "reason", "Damaged")
+    submit(driver, by_testid("product-adjust-submit"))
+    assert flash(driver) == "Stock updated."
+    assert stock_of(pid) == 3
+
+
 @pytest.mark.tc("AT-AI-024")
 def test_negative_adjustment_needs_reason(as_role):
     pid, _ = create_product(stock=5)

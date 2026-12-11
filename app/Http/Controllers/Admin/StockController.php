@@ -14,7 +14,7 @@ class StockController extends Controller
     {
         $products = Product::withStock()->with('category')
             ->when(filled($request->query('q')), fn ($q) => $q->where('product_name', 'ilike', '%'.escape_like($request->query('q')).'%'))
-            ->when($request->query('category'), fn ($q, $v) => $q->where('category_id', $v))
+            ->when(filter_var($request->query('category'), FILTER_VALIDATE_INT), fn ($q, $v) => $q->where('category_id', $v))
             ->orderBy('view_stock.stock')
             ->paginate(10)
             ->withQueryString();

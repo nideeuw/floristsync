@@ -20,10 +20,17 @@
                 <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="mt-4 space-y-2">
                     @csrf
                     @method('PATCH')
-                    <label class="block text-sm font-medium">Change (use a minus to remove)</label>
-                    <input type="number" name="change" required class="input" placeholder="e.g. 10 or -2">
-                    <input type="text" name="notes" class="input" placeholder="Notes (e.g. new delivery)">
-                    <button class="btn-secondary w-full">Adjust stock</button>
+                    <label for="stock_change" class="block text-sm font-medium">Change (use a minus to remove)</label>
+                    <input id="stock_change" type="number" name="change" required class="input" placeholder="e.g. 10 or -2">
+                    <label for="stock_reason" class="block text-sm font-medium">Reason (needed when removing stock)</label>
+                    <select id="stock_reason" name="reason" class="input">
+                        <option value="">No reason (adding stock)</option>
+                        @foreach (\App\Models\Stock::REASONS as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="notes" class="input" placeholder="Notes (e.g. new delivery)" aria-label="Notes">
+                    <button class="btn-secondary w-full" data-testid="product-adjust-submit">Adjust stock</button>
                 </form>
             </div>
 

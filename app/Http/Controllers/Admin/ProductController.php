@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Stock;
 use App\Services\AuditService;
 use App\Services\InventoryService;
 use App\Services\ProductImageService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -24,10 +26,13 @@ class ProductController extends Controller
 
     public function index(Request $request): View
     {
+        $category = filter_var($request->query('category'), FILTER_VALIDATE_INT) ?: null;
+        $status = is_string($request->query('status')) ? $request->query('status') : null;
+
         $products = Product::withStock()->with('category')
             ->when(filled($request->query('q')), fn ($q) => $q->where('product_name', 'ilike', '%'.escape_like($request->query('q')).'%'))
-            ->when($request->query('category'), fn ($q, $v) => $q->where('category_id', $v))
-            ->when($request->query('status'), fn ($q, $v) => $q->where('status', $v))
+            ->when($category, fn ($q, $v) => $q->where('category_id', $v))
+            ->when($status, fn ($q, $v) => $q->where('status', $v))
             ->orderBy('product_name')
             ->paginate(10)
             ->withQueryString();
@@ -125,16 +130,26 @@ class ProductController extends Controller
     {
         $data = $request->validate([
             'change' => ['required', 'integer', 'between:-100000,100000'],
+            'reason' => [
+                Rule::requiredIf(fn () => (int) $request->input('change') < 0),
+                'nullable',
+                Rule::in(array_keys(Stock::REASONS)),
+            ],
             'notes' => ['nullable', 'string', 'max:200'],
+        ], [
+            'reason.required' => 'Choose a reason when you remove stock.',
         ]);
 
+        $notes = ($data['notes'] ?? null) ?: 'Manual adjustment';
+        $reason = (int) $data['change'] < 0 ? $data['reason'] : null;
+
         try {
-            $this->inventory->adjust($product, (int) $data['change'], $data['notes'] ?: 'Manual adjustment');
+            $this->inventory->adjust($product, (int) $data['change'], $notes, $reason);
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->audit->log('stock.adjusted', 'product', $product->id, null, ['change' => (int) $data['change'], 'notes' => $data['notes'] ?: 'Manual adjustment']);
+        $this->audit->log('stock.adjusted', 'product', $product->id, null, ['change' => (int) $data['change'], 'reason' => $reason, 'notes' => $notes]);
 
         return back()->with('success', 'Stock updated.');
     }
