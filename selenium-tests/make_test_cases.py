@@ -185,6 +185,8 @@ case("AT-AI-023", "SC-AI-03", "Penyesuaian di bawah nol ditolak", "Produk stok 5
      "\"... cannot go below zero.\", stok tetap 5")
 case("AT-AI-024", "SC-AI-03", "Penyesuaian negatif tanpa alasan", "Produk stok 5", "Isi -1 tanpa alasan", "-1",
      "Error alasan wajib, stok tetap 5")
+case("AT-AI-025", "SC-AI-03", "Kurangi stok dari halaman edit produk", "Produk stok 5",
+     "Isi -2, pilih alasan, Adjust stock", "-2", "\"Stock updated.\", stok 3")
 case("AT-AI-030", "SC-AI-04", "Import CSV satu baris baik satu buruk", "Login admin inventory",
      "Upload CSV", "1 baris valid, 1 baris kategori tidak ada",
      "Rows read 2, Created 1, satu baris gagal dengan pesan kategori, produk valid stok 5")
@@ -258,6 +260,8 @@ case("AT-CSH-011", "SC-CSH-02", "Struk penjualan tunai", "Penjualan selesai", "B
      "Nomor pesanan dan nama produk tampil")
 case("AT-CSH-012", "SC-CSH-02", "Uang tunai kurang", "Produk 45.000 di keranjang", "Isi uang", "1.000",
      "\"Cash is short by ...\", tombol bayar nonaktif, tidak ada transaksi")
+case("AT-CSH-013", "SC-CSH-02", "Layar jual muat di HP", "Shift terbuka", "Buka /pos pada lebar 375",
+     "375 x 667", "Daftar produk lebih lebar dari 300 px, tanpa geser samping")
 case("AT-CSH-020", "SC-CSH-03", "Batalkan penjualan", "Penjualan tunai hari ini", "Cancel, refund Cash, isi alasan",
      "Alasan teks", "Flash \"Transaction ... has been cancelled and stock has been returned.\", stok kembali, struk tidak tersedia")
 case("AT-CSH-021", "SC-CSH-03", "Batal tanpa alasan", "Penjualan tunai hari ini",
