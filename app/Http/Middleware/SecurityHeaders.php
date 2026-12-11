@@ -71,6 +71,12 @@ class SecurityHeaders
             'https://www.google.com',
         ];
 
+        // Product photos live on object storage, a different host than the site.
+        $photos = parse_url((string) config('filesystems.disks.product_images.url'));
+        $photoHost = isset($photos['scheme'], $photos['host'])
+            ? [$photos['scheme'].'://'.$photos['host'].(isset($photos['port']) ? ':'.$photos['port'] : '')]
+            : [];
+
         // Vite dev server (local only).
         $viteHttp = [];
         $viteWs = [];
@@ -89,7 +95,7 @@ class SecurityHeaders
             'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', ...$midtrans, ...$viteHttp],
             'font-src' => ["'self'", 'data:', 'https://fonts.gstatic.com', ...$viteHttp],
             // OpenStreetMap tiles, Midtrans QR images, inline SVG/data images.
-            'img-src' => ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', ...$midtrans],
+            'img-src' => ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', ...$midtrans, ...$photoHost],
             'connect-src' => ["'self'", ...$midtrans, ...$viteHttp, ...$viteWs],
             // 3-D Secure pages (Midtrans) and the store map embed.
             'frame-src' => ["'self'", ...$midtrans, ...$maps],
