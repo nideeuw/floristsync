@@ -25,7 +25,7 @@ $tabs = [
         @endforeach
     </div>
 
-    <x-ui.table class="[&_table]:min-w-[64rem]">
+    <x-ui.table class="[&_table]:min-w-[56rem]">
         <x-slot:head>
             <th>Order</th>
             <th>Date</th>

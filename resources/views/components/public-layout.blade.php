@@ -169,7 +169,7 @@ $navLinks = [
             </div>
         </div>
 
-        <div class="border-t border-white/10 py-5 text-center text-xs text-cream/60">
+        <div class="border-t border-white/10 pb-24 pt-5 text-center text-xs text-cream/60 md:pb-5">
             <x-copyright />. All rights reserved.
         </div>
     </footer>

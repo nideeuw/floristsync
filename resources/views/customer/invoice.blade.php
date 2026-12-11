@@ -231,7 +231,8 @@ $isDelivery = $transaction->isDelivery();
 
         {{-- Order Items Table --}}
         <div class="py-6">
-            <table class="w-full text-left text-xs">
+            <div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-blush text-ink/60 uppercase tracking-wider text-[11px]">
                         <th class="pb-3 font-semibold text-left">Item Description</th>
@@ -256,6 +257,7 @@ $isDelivery = $transaction->isDelivery();
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
 
         {{-- Totals Summary --}}

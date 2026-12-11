@@ -49,7 +49,8 @@ $stepIndex = [
         <div class="space-y-6 lg:col-span-2">
             <div class="card overflow-hidden">
                 <div class="border-b border-blush px-5 py-3 font-semibold">Items</div>
-                <table class="w-full text-left text-sm">
+                <div class="overflow-x-auto">
+<table class="w-full text-left text-sm">
                     <thead class="bg-blush/40 text-xs uppercase text-gray-600">
                         <tr>
                             <th class="px-5 py-3">Product</th>
@@ -69,6 +70,7 @@ $stepIndex = [
                         @endforeach
                     </tbody>
                 </table>
+</div>
 
                 <div class="space-y-1 border-t border-blush px-5 py-4 text-sm">
                     <div class="flex justify-between"><span>Items</span><span>{{ rupiah($itemsTotal) }}</span></div>

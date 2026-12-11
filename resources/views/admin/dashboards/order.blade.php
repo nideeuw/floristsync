@@ -12,7 +12,8 @@
 
     <div class="card mt-6 overflow-hidden">
         <div class="border-b border-blush px-5 py-3 font-semibold">Latest Online Orders</div>
-        <table class="w-full text-left text-sm">
+        <div class="overflow-x-auto">
+<table class="w-full text-left text-sm">
             <thead class="bg-blush/40 text-xs uppercase text-gray-600">
                 <tr>
                     <th class="px-5 py-3">Order</th>
@@ -38,5 +39,6 @@
                 @endforelse
             </tbody>
         </table>
+</div>
     </div>
 </x-staff-layout>
