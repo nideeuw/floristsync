@@ -30,7 +30,7 @@
 |---|---|---|
 | Online store | Guests and members | Browse the catalog, fill the cart, checkout with Pickup or Delivery, pay online with Midtrans Snap, get the shipping cost from RajaOngkir, track orders, print the invoice, request a cancellation, read notifications |
 | Back office | admin_order, admin_inventory, owner | Handle online orders (status and tracking number), review cancellations with refund through the Midtrans API, manage products and stock (import, restock, adjustment, history, low stock alerts), export reports to PDF and Excel, manage staff, audit log and settings |
-| POS | cashier | Sell with Cash or QRIS, print receipts, see the shift summary, cancel a sale and return the stock |
+| POS | cashier | Sell with Cash or QRIS, print receipts, open and close a shift with a cash count, cancel a sale and return the stock, ask the owner to approve a later cancellation |
 | API | Other clients | Public product list and a bearer token API under /api/v1 |
 
 Built with PHP 8.3, Laravel 13, PostgreSQL, Blade, Tailwind CSS, Alpine.js, Chart.js, Leaflet, Vite, Laravel Sanctum, dompdf and Laravel Excel. It is one Laravel monolith with a service layer (app/Services), single tenant, web only.
@@ -46,7 +46,7 @@ There are three login doors. After the Quick start below, every demo account wor
 | admin_order | /admin/login | admin.order@floristsync.test | Online orders, cancellation requests, order notifications |
 | admin_inventory | /admin/login | admin.inventory@floristsync.test | Products, stock, restock, adjustments, stock history, low stock alerts |
 | owner | /admin/login | owner@floristsync.test | Dashboard and reports with PDF and Excel export |
-| cashier | /pos/login | cashier@floristsync.test | POS sales, receipts, shift summary, sale cancellation |
+| cashier | /pos/login | cashier@floristsync.test | POS sales, receipts, shift open and close, sale cancellation and cancellation requests |
 
 Access is checked twice: the role middleware guards each area, and menu.perm guards each feature using the menus and menu_permissions tables. Actions that need approval use the approve flag, never a fixed role.
 
@@ -105,10 +105,13 @@ Other optional settings: LOW_STOCK_THRESHOLD (default 5), DEFAULT_ITEM_WEIGHT_GR
 
 ### 4. Run
 
-Use two terminals, then open http://localhost:8000.
+Use three terminals, then open http://localhost:8000.
 
     php artisan serve
     npm run dev
+    php artisan schedule:work
+
+The third one runs the queue (CSV product import) and cancels unpaid orders. Without it an import stays on "queued".
 
 ## Tests
 
@@ -198,6 +201,8 @@ Generate APP_KEY with php artisan key:generate --show. Inside the container 127.
 4. Starts Apache.
 
 Seeders do not run automatically. On a new database run RolesMenusSeeder once, and DemoDataSeeder only if you want demo data, from a shell on the instance or from your machine with the deployed DB_* values.
+
+With APP_ENV=production the seeded accounts get a random password unless SEED_PASSWORD is set. Set a password with php artisan users:password owner@floristsync.test. Accounts that already exist keep their password, so change those the same way.
 
 **Scheduler.** routes/console.php schedules queue:work --stop-when-empty --max-time=55 every minute. The container runs php artisan schedule:work in a loop as www-data (restarted after 5 seconds if it exits), so no separate cron or worker service is needed. With the defaults in .env.example the queue, sessions and cache use the database, so the migrations must have run.
 

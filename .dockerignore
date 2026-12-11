@@ -1,6 +1,10 @@
 vendor
 node_modules
 .env
+.env.*
+selenium-tests
+_apply
+testing-report
 .git
 storage/logs/*
 public/build
