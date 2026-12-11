@@ -49,6 +49,7 @@ $navLinks = [
                 @endif
 
                 {{-- Cart --}}
+                <div class="contents" data-live-region="cart">
                 <a href="{{ route('cart') }}"
                     class="relative flex h-11 w-11 items-center justify-center rounded-full border border-blush bg-white/70 transition hover:bg-blush"
                     aria-label="Cart">
@@ -59,6 +60,7 @@ $navLinks = [
                     </span>
                     @endif
                 </a>
+                </div>
 
                 {{-- Account (desktop) --}}
                 @auth
@@ -117,8 +119,8 @@ $navLinks = [
     </header>
 
     {{-- Content --}}
-    <main class="flex-1">
-        <x-ui.flash class="mx-auto max-w-7xl px-4 pt-4" />
+    <main class="flex-1" data-live-region="main">
+        <x-ui.flash class="fs-toast mx-auto max-w-7xl px-4 pt-4" />
 
         {{ $slot }}
     </main>

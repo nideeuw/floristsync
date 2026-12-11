@@ -10,7 +10,7 @@ import pytest
 from selenium.webdriver.common.by import By
 
 from helpers import (
-    by_testid, click, create_member, find, member_login, open_page, path_of, stock_of, submit, type_into, wait,
+    by_testid, click, create_member, find, live_click, member_login, open_page, path_of, stock_of, submit, type_into, wait,
 )
 from server import query
 from fake_services import DESTINATION, requests_to
@@ -24,7 +24,7 @@ def go_to_checkout(driver, search="red rose"):
     open_page(driver, f"/catalog?q={search}")
     driver.get(find(driver, by_testid("product-name")).get_attribute("href"))
     find(driver, by_testid("product-title"))
-    submit(driver, by_testid("add-to-cart"))
+    live_click(driver, by_testid("add-to-cart"))
     open_page(driver, "/cart")
     assert find(driver, by_testid("cart-item-select")).is_selected()
     submit(driver, by_testid("cart-checkout"))

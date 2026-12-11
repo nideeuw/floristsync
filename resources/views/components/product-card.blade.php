@@ -40,7 +40,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
         </div>
 
         @if ($product->stock > 0)
-        <form method="POST" action="{{ route('cart.add', $product) }}" class="shrink-0">
+        <form method="POST" action="{{ route('cart.add', $product) }}" class="shrink-0" data-live="quiet">
             @csrf
             <button type="submit" aria-label="Add {{ $product->product_name }} to cart"
                 class="flex h-11 w-11 items-center justify-center rounded-full bg-moss text-white shadow-md transition hover:scale-105 hover:bg-ink">

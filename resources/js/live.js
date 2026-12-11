@@ -89,17 +89,22 @@ export const visit = async (href, { push = true } = {}) => {
 
 const send = async (form, submitter) => {
     const button = submitter || form.querySelector('button[type="submit"], button:not([type])');
+    // data-live="quiet": a small action such as the cart. Only its button spins, the page stays as it is.
+    const quiet = form.dataset.live === 'quiet';
+    const busyClass = quiet && button?.matches('.btn-primary, .btn-outline, [aria-label^="Add "]') ? 'is-loading' : 'is-busy';
     const release = () => {
         delete form.dataset.fsBusy;
-        button?.classList.remove('is-busy');
+        button?.classList.remove(busyClass);
         setBusy(false);
     };
 
     controller?.abort();
     controller = null;
     form.dataset.fsBusy = '1';
-    button?.classList.add('is-busy');
-    setBusy(true);
+    button?.classList.add(busyClass);
+    if (! quiet) {
+        setBusy(true);
+    }
 
     try {
         const res = await fetch(form.getAttribute('action'), {

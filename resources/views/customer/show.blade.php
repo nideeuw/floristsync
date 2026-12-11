@@ -58,7 +58,7 @@ $lowStock = (int) config('floristsync.low_stock_threshold', 5);
                 @if ($product->stock > 0)
                 <form method="POST" action="{{ route('cart.add', $product) }}"
                     x-data="{ qty: 1, max: {{ (int) $product->stock }} }"
-                    class="mt-8 flex flex-wrap items-center gap-3">
+                    class="mt-8 flex flex-wrap items-center gap-3" data-live="quiet">
                     @csrf
                     <div class="flex h-12 items-center rounded-full border border-blush bg-white">
                         <button type="button" @click="qty = Math.max(1, qty - 1)" aria-label="Decrease quantity"

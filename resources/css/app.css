@@ -193,6 +193,11 @@ a[aria-label^="Notifications,"]:not([aria-label*=" 0 unread"]) > span { animatio
 /* Isi halaman yang sedang / sudah diganti tanpa reload (resources/js/live.js) */
 [data-live-region] { transition: opacity .15s ease; }
 [data-live-region][aria-busy] { opacity: .6; cursor: progress; }
+/* Storefront: swapped content is visible at once, and the message stays in view while scrolled down */
+.fs-live [data-reveal] { opacity: 1; transform: none; transition: none; }
+.fs-live .fs-toast { position: fixed; top: 5.5rem; right: 1rem; left: auto; z-index: 50; width: min(24rem, calc(100% - 2rem)); margin: 0; padding: 0; pointer-events: none; }
+.fs-live .fs-toast > * { pointer-events: auto; box-shadow: 0 12px 32px -12px rgba(55, 64, 48, .5); }
+.fs-live .fs-toast > [role="status"] { background: #E3E9DD; border: 1px solid #9CAD8C; }
 .fs-live .fs-page > *, .fs-live .fs-page tbody tr, .fs-live .fs-stat { animation: none; }
 .btn-outline.is-loading::after, .btn-light.is-loading::after { border-color: rgba(126, 140, 105, .3); border-top-color: #7E8C69; }
 

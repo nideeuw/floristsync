@@ -3,7 +3,7 @@ import pytest
 from selenium.webdriver.common.by import By
 
 from helpers import (
-    by_testid, clear_cart, create_member, find, flash, member_login, open_page, path_of, submit, type_into,
+    by_testid, clear_cart, create_member, find, flash, live_click, member_login, open_page, path_of, submit, type_into,
     user_id, wait_text,
 )
 from server import query
@@ -15,7 +15,7 @@ def add_to_cart(driver, search="peony"):
     open_page(driver, f"/catalog?q={search}")
     driver.get(find(driver, by_testid("product-name")).get_attribute("href"))
     find(driver, by_testid("product-title"))
-    submit(driver, by_testid("add-to-cart"))
+    live_click(driver, by_testid("add-to-cart"))
 
 
 def cart_names(driver):
@@ -64,7 +64,7 @@ def test_member_changes_quantity_in_cart(driver):
     qty = item.find_element(By.NAME, "qty")
     qty.clear()
     qty.send_keys("3")
-    submit(driver, by_testid("cart-item-update"))
+    live_click(driver, by_testid("cart-item-update"))
     assert flash(driver) == "Cart updated."
     assert db_cart(email) == [(PEONY, 3)]
     assert find(driver, by_testid("cart-item")).find_element(By.NAME, "qty").get_attribute("value") == "3"
@@ -76,7 +76,7 @@ def test_member_removes_product_from_cart(driver):
     member_login(driver, email)
     add_to_cart(driver)
     open_page(driver, "/cart")
-    submit(driver, by_testid("cart-item-remove"))
+    live_click(driver, by_testid("cart-item-remove"))
     assert flash(driver) == "Item removed."
     wait_text(driver, "Your cart is empty")
     assert db_cart(email) == []

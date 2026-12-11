@@ -67,7 +67,7 @@
 
                         <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
                             <form method="POST" action="{{ route('cart.update', $item->product) }}"
-                                class="flex items-center gap-2">
+                                class="flex items-center gap-2" data-live="quiet">
                                 @csrf
                                 @method('PATCH')
                                 <input type="number" name="qty" value="{{ $item->qty }}" min="0"
@@ -76,7 +76,7 @@
                                 <button class="btn-outline px-4 py-2 text-xs" data-testid="cart-item-update">Update</button>
                             </form>
 
-                            <form method="POST" action="{{ route('cart.remove', $item->product) }}">
+                            <form method="POST" action="{{ route('cart.remove', $item->product) }}" data-live="quiet">
                                 @csrf
                                 @method('DELETE')
                                 <button data-testid="cart-item-remove" class="inline-flex items-center gap-1 py-2 text-xs font-semibold text-red-600 transition hover:underline">

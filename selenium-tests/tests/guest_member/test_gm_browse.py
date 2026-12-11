@@ -2,7 +2,7 @@
 import pytest
 from selenium.webdriver.common.by import By
 
-from helpers import by_testid, click, find, open_page, path_of, submit, type_into, wait, wait_text
+from helpers import by_testid, click, find, live_click, open_page, path_of, type_into, wait, wait_text
 
 
 def names(driver):
@@ -21,7 +21,7 @@ def test_home_loads_and_links_to_catalog(driver):
 def test_catalog_search_finds_product(driver):
     open_page(driver, "/catalog")
     type_into(driver, "q", "peony")
-    submit(driver, by_testid("catalog-apply"))
+    live_click(driver, by_testid("catalog-apply"))
     assert names(driver) == ["Peony Dream Flower Box"]
 
 
@@ -29,7 +29,7 @@ def test_catalog_search_finds_product(driver):
 def test_catalog_search_without_result(driver):
     open_page(driver, "/catalog")
     type_into(driver, "q", "zzzz-no-such-flower")
-    submit(driver, by_testid("catalog-apply"))
+    live_click(driver, by_testid("catalog-apply"))
     wait_text(driver, "No flowers found")
     assert names(driver) == []
 
