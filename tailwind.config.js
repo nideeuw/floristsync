@@ -22,7 +22,7 @@ export default {
                 shell: '#EBE2DC',
             },
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: [...defaultTheme.fontFamily.sans],
                 display: ['"Cormorant Garamond"', ...defaultTheme.fontFamily.serif],
             },
             keyframes: {

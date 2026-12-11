@@ -28,7 +28,7 @@ $steps = [
                     <span class="eyebrow animate-fade-up">
                         <span class="h-px w-8 bg-moss"></span> Fresh every day
                     </span>
-                    <h1 class="animate-fade-up mt-5 font-display text-5xl font-semibold leading-[0.98] text-ink sm:text-6xl lg:text-7xl"
+                    <h1 class="mt-5 font-display text-5xl font-semibold leading-[0.98] text-ink sm:text-6xl lg:text-7xl"
                         style="animation-delay: 120ms">
                         Flowers that say it <em class="italic text-moss">from the heart</em>
                     </h1>

@@ -7,6 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="Sign in to {{ config('app.name') }}, the online florist for bouquets, flower boxes and standing flowers.">
     <title>{{ $title }} - {{ config('app.name') }}</title>
     <style>input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #fff inset;-webkit-text-fill-color:#374030}</style>
     <x-font-links />
