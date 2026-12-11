@@ -47,6 +47,7 @@ SCENARIOS = {
     "SC-SEC-03": "Audit: role lain ke fitur owner",
     "SC-SEC-04": "Audit: file CSV aneh",
     "SC-SEC-05": "Audit: batas percobaan login",
+    "SC-RSP-01": "Tampilan di HP, tablet, dan laptop",
 }
 
 # (ID, scenario, title, precondition, steps, test data, expected, actual when xfail (known bug))
@@ -320,6 +321,18 @@ case("AT-SEC-032", "SC-SEC-04", "CSV BOM + titik koma, dan Windows-1252", "Login
      "Nama dengan é dan ï", "Kedua produk dibuat dengan nama benar")
 case("AT-SEC-033", "SC-SEC-04", "CSV berisi HTML/script", "Login admin inventory", "Import lalu buka daftar produk",
      "<img onerror=...>", "Script tidak jalan")
+case("AT-RSP-001", "SC-RSP-01", "Halaman guest tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Beranda, katalog, produk, keranjang, login, register", "Lebar halaman tidak melebihi layar")
+case("AT-RSP-002", "SC-RSP-01", "Halaman member tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Keranjang, checkout, pesanan, profil", "Lebar halaman tidak melebihi layar")
+case("AT-RSP-003", "SC-RSP-01", "Halaman admin order tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Dashboard, pesanan, pengiriman, pembatalan", "Lebar halaman tidak melebihi layar")
+case("AT-RSP-004", "SC-RSP-01", "Halaman admin inventory tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Dashboard, produk, stok", "Lebar halaman tidak melebihi layar")
+case("AT-RSP-005", "SC-RSP-01", "Halaman owner tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Dashboard, laporan, transaksi, staff, setting", "Lebar halaman tidak melebihi layar")
+case("AT-RSP-006", "SC-RSP-01", "Halaman kasir tanpa geser samping", "Lebar 375, 768, 1280",
+     "Buka tiap halaman", "Jual, riwayat, pembatalan", "Lebar halaman tidak melebihi layar")
 case("AT-SEC-040", "SC-SEC-05", "Login dibatasi setelah 5 gagal", "Akun admin order",
      "5 kali password salah, lalu password benar", "-", "\"Too many login attempts\"")
 case("AT-SEC-041", "SC-SEC-05", "Batas login berlaku di semua pintu", "5 gagal di /admin/login",
