@@ -75,9 +75,10 @@ class PosController extends Controller
             });
         }
 
-        $members = $query->orderBy('name')
+        // No search term, no list: the member list cannot be browsed.
+        $members = $q === '' ? collect() : $query->orderBy('name')
             ->limit(20)
-            ->get(['id', 'name', 'phone', 'email']);
+            ->get(['id', 'name', 'phone']);
 
         return response()->json([
             'data' => $members,

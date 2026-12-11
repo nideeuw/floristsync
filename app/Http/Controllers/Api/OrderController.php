@@ -85,7 +85,7 @@ class OrderController extends Controller
 
     public function trackingNumber(Request $request, Transaction $transaction): JsonResponse
     {
-        $data = $request->validate(['tracking_number' => ['required', 'string', 'max:50']]);
+        $data = $request->validate(['tracking_number' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9-]+$/']]);
 
         try {
             $this->service->inputTrackingNumber($transaction, $data['tracking_number']);

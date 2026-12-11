@@ -52,7 +52,9 @@
                 const json = await res.json().catch(() => ({}));
                 this.error = res.status === 422
                     ? (json.errors?.password?.[0] ?? 'The password is incorrect.')
-                    : 'Your session has ended. Log in again in another tab, then reload this page.';
+                    : (res.status === 429
+                        ? 'Too many attempts. Wait one minute, then try again.'
+                        : 'Your session has ended. Log in again in another tab, then reload this page.');
             } catch (e) {
                 this.error = 'Network error. Please try again.';
             }

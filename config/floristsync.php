@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Password of the accounts the seeders create. Empty: "password" locally, a random one in production.
+    'seed_password' => env('SEED_PASSWORD'),
+
     // A product is "low stock" when stock <= this value.
     'low_stock_threshold' => (int) env('LOW_STOCK_THRESHOLD', 5),
 

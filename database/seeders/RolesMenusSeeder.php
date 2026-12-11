@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\MenuPermissionService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class RolesMenusSeeder extends Seeder
 {
@@ -177,13 +178,16 @@ class RolesMenusSeeder extends Seeder
             [Role::MEMBER,          'Member',          'member@floristsync.test',          '08110000005'],
         ];
 
+        $password = config('floristsync.seed_password')
+            ?: (app()->isProduction() ? Str::random(32) : 'password');
+
         foreach ($users as [$roleName, $name, $email, $phone]) {
             User::firstOrCreate(
                 ['email' => $email],
                 [
                     'role_id'  => $roles[$roleName]->id,
                     'name'     => $name,
-                    'password' => Hash::make('password'),
+                    'password' => Hash::make($password),
                     'phone'    => $phone,
                 ]
             );

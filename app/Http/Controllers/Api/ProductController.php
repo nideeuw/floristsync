@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    /** Who created or changed a product is not public. */
+    private const INTERNAL = ['created_by', 'created_on', 'modified_by', 'modified_on'];
+
     public function index(Request $request): JsonResponse
     {
         $products = Product::with('category:id,category_name')
@@ -18,6 +21,8 @@ class ProductController extends Controller
             ->orderBy('product_name')
             ->paginate(min($request->integer('per_page', 12), 50));
 
+        $products->getCollection()->each->makeHidden(self::INTERNAL);
+
         return response()->json($products);
     }
 
@@ -25,6 +30,6 @@ class ProductController extends Controller
     {
         abort_unless($product->is_active && $product->status === Product::STATUS_AVAILABLE, 404);
 
-        return response()->json(['data' => $product->load('category:id,category_name')]);
+        return response()->json(['data' => $product->load('category:id,category_name')->makeHidden(self::INTERNAL)]);
     }
 }
