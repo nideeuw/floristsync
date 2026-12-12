@@ -1,5 +1,6 @@
 <x-staff-layout title="Products">
     <x-slot:actions>
+        <a href="{{ route('admin.products.import') }}" class="btn-outline" data-testid="product-import-open">Import CSV</a>
         <a href="{{ route('admin.products.create') }}" class="btn-primary">+ New Product</a>
     </x-slot:actions>
 

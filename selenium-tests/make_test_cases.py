@@ -195,6 +195,8 @@ case("AT-AI-031", "SC-AI-04", "Import file yang sama dua kali", "Login admin inv
      "1 baris", "Impor kedua: Created 0, Unchanged 1, tidak ada duplikat, stok tetap 3")
 case("AT-AI-032", "SC-AI-04", "Import tanpa kolom wajib", "Login admin inventory", "Upload CSV", "Kolom name,price",
      "\"Missing required column(s)\"")
+case("AT-AI-033", "SC-AI-04", "Tombol Import CSV di daftar produk", "Login admin inventory",
+     "Buka Product Catalog, klik Import CSV", "-", "Halaman import terbuka")
 case("AT-AI-040", "SC-AI-05", "Admin inventory membuka halaman role lain", "Login admin inventory",
      "GET tiap halaman", "19 halaman", "403 semua")
 case("AT-AI-041", "SC-AI-05", "Admin inventory mengirim aksi role lain", "Login admin inventory",

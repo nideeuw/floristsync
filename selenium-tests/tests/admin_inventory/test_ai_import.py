@@ -59,3 +59,12 @@ def test_import_without_required_columns_is_refused(as_role, tmp_path):
     find(driver, ("name", "file")).send_keys(str(csv))
     submit(driver, by_testid("import-submit"))
     wait_source_text(driver, "Missing required column(s)")
+
+
+@pytest.mark.tc("AT-AI-033")
+def test_import_page_opens_from_the_product_list(as_role):
+    driver = as_role("admin_inventory")
+    open_page(driver, "/admin/products")
+    submit(driver, by_testid("product-import-open"))
+    assert path_of(driver) == "/admin/products/import"
+    find(driver, by_testid("import-submit"))
