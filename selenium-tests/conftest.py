@@ -87,7 +87,12 @@ def pytest_sessionfinish(session):
 
 @pytest.fixture
 def driver():
-    options = webdriver.ChromeOptions()
+    # Default is Chrome. SELENIUM_BROWSER=edge uses Microsoft Edge.
+    edge = os.getenv("SELENIUM_BROWSER", "").lower() == "edge"
+    options = webdriver.EdgeOptions() if edge else webdriver.ChromeOptions()
+    # Optional: another Chromium browser, for example the full path to brave.exe. Empty = Chrome.
+    if not edge and os.getenv("SELENIUM_BROWSER_BINARY"):
+        options.binary_location = os.getenv("SELENIUM_BROWSER_BINARY")
     if os.getenv("HEADED", "0") != "1":
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1366,900")
@@ -100,7 +105,7 @@ def driver():
         "profile.password_manager_leak_detection": False,
     })
     options.add_argument("--disable-features=PasswordLeakDetection")
-    browser = webdriver.Chrome(options=options)
+    browser = webdriver.Edge(options=options) if edge else webdriver.Chrome(options=options)
     browser.set_script_timeout(30)
     yield browser
     browser.quit()
