@@ -1,5 +1,6 @@
 """owner: reports per tab, exports, bad date range."""
 import pytest
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from selenium.webdriver.common.by import By
 
 from helpers import by_testid, fetch_headers, find, live_click, open_page, wait
@@ -69,6 +70,16 @@ def test_report_filter_updates_without_reload_and_back_works(as_role):
     assert "from=2026-01-01" in driver.current_url and "to=2026-01-02" in driver.current_url
     assert find(driver, (By.NAME, "from")).get_attribute("value") == "2026-01-01"
     driver.back()
-    wait(driver).until(lambda d: d.find_element(By.NAME, "from").get_attribute("value") != "2026-01-01")
+
+    def restored_previous_filter(d):
+        try:
+            return (
+                d.current_url == first_url
+                and d.find_element(By.NAME, "from").get_attribute("value") != "2026-01-01"
+            )
+        except (NoSuchElementException, StaleElementReferenceException):
+            return False
+
+    wait(driver).until(restored_previous_filter)
     assert driver.current_url == first_url
     assert driver.execute_script("return window.__samePage === true")
