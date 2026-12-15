@@ -38,7 +38,7 @@
       "name": "1. Auth (Member)",
       "item": [
         {
-          "name": "Login (Member - demo.member1)",
+          "name": "Login (Member)",
           "event": [
             {
               "listen": "test",
@@ -58,7 +58,7 @@
                   "    pm.expect(json.abilities).to.be.an('array').and.include('catalog:read').and.include('orders:read-own');",
                   "    pm.expect(json.user).to.be.an('object');",
                   "    pm.expect(json.user.id).to.be.a('number');",
-                  "    pm.expect(json.user.email).to.eql('demo.member1@floristsync.test');",
+                  "    pm.expect(json.user.email).to.eql(pm.environment.get('member_email'));",
                   "    pm.expect(json.user.role).to.eql('member');",
                   "});",
                   "",
@@ -84,7 +84,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"demo.member1@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+              "raw": "{\n  \"email\": \"{{member_email}}\",\n  \"password\": \"{{member_password}}\",\n  \"device_name\": \"postman\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/login",
@@ -97,7 +97,7 @@
                 "login"
               ]
             },
-            "description": "Authenticates as demo.member1@floristsync.test and saves the Sanctum bearer token into {{token}}."
+            "description": "Authenticates as {{member_email}} and saves the Sanctum bearer token into {{token}}."
           }
         },
         {
@@ -508,7 +508,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin.order@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"device_name\": \"postman\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/login",
@@ -521,7 +521,7 @@
                 "login"
               ]
             },
-            "description": "Logs in as admin.order@floristsync.test and updates {{token}}."
+            "description": "Logs in as {{admin_email}} and updates {{token}}."
           }
         },
         {
@@ -663,7 +663,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"owner@floristsync.test\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"device_name\": \"postman\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/login",
@@ -676,7 +676,7 @@
                 "login"
               ]
             },
-            "description": "Logs in as owner@floristsync.test and saves the owner bearer token into {{token}}."
+            "description": "Logs in as {{owner_email}} and saves the owner bearer token into {{token}}."
           }
         },
         {
