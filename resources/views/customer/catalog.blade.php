@@ -6,14 +6,14 @@
         {{-- Filters --}}
         <form method="GET" action="{{ route('catalog') }}"
             class="mt-8 rounded-[2rem] bg-white p-4 shadow-sm ring-1 ring-blush/60 md:p-5">
-            <div class="grid gap-3 md:grid-cols-12">
-                <div class="relative md:col-span-5">
+            <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-12">
+                <div class="relative lg:col-span-4">
                     <x-ui.icon name="search" class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
                     <input type="text" name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search flowers..." aria-label="Search flowers"
                         class="input rounded-full pl-11">
                 </div>
 
-                <select name="category" aria-label="Category" class="input rounded-full md:col-span-3">
+                <select name="category" aria-label="Category" class="input rounded-full lg:col-span-3">
                     <option value="">All categories</option>
                     @foreach ($categories as $category)
                     <option value="{{ $category->id }}" @selected(request('category')==$category->id)>
@@ -22,14 +22,14 @@
                     @endforeach
                 </select>
 
-                <select name="sort" aria-label="Sort by" class="input rounded-full md:col-span-2">
+                <select name="sort" aria-label="Sort by" class="input rounded-full lg:col-span-2">
                     <option value="newest" @selected(request('sort', 'newest' )==='newest' )>Newest</option>
                     <option value="price_asc" @selected(request('sort')==='price_asc' )>Price: low to high</option>
                     <option value="price_desc" @selected(request('sort')==='price_desc' )>Price: high to low</option>
                     <option value="name" @selected(request('sort')==='name' )>Name (A-Z)</option>
                 </select>
 
-                <div class="flex gap-2 md:col-span-2">
+                <div class="flex gap-2 lg:col-span-3">
                     <button class="btn-primary flex-1" data-testid="catalog-apply">Apply</button>
                     <a href="{{ route('catalog') }}" class="btn-outline flex-1">Reset</a>
                 </div>

@@ -69,3 +69,7 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+
+// Opening /logout by address, history or refresh is a GET: send it to the login door
+// instead of a bare 405. It never logs anyone out; only the POST above does.
+Route::get('logout', fn () => redirect()->route('login'));

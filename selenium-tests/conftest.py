@@ -96,6 +96,9 @@ def driver():
     if os.getenv("HEADED", "0") != "1":
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1366,900")
+    # Same layout on every laptop: no Windows display scaling and no scrollbar that eats page width.
+    options.add_argument("--force-device-scale-factor=1")
+    options.add_argument("--hide-scrollbars")
     options.add_argument("--force-prefers-reduced-motion")
     # Chrome's own password bubble (save password / "found in a data breach") swallows mouse
     # input after a login, without any element in the DOM. Turn the password manager off.

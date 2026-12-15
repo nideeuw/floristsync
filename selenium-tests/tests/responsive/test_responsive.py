@@ -10,6 +10,9 @@ WIDTHS = (375, 768, 1280)
 
 def check(driver, pages):
     problems = []
+    # A classic scrollbar (Windows) takes about 15px of width, an overlay one (macOS) takes none.
+    # Hide it so every laptop measures the same page width.
+    driver.execute_cdp_cmd("Emulation.setScrollbarsHidden", {"hidden": True})
     for width in WIDTHS:
         driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
                                {"width": width, "height": 800, "deviceScaleFactor": 1, "mobile": width < 768})

@@ -59,4 +59,14 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect(route('login', absolute: false));
     }
+
+    public function test_opening_logout_by_get_goes_to_login_and_keeps_the_session(): void
+    {
+        $this->get('/logout')->assertRedirect(route('login'));
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/logout')->assertRedirect(route('login'));
+        $this->assertAuthenticatedAs($user);
+    }
 }
