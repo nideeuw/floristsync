@@ -284,4 +284,18 @@ class ProductImportTest extends TestCase
         $this->actingAs($this->userWithRole(Role::ADMIN_INVENTORY))
             ->get(route('admin.products.import.show', $id))->assertNotFound();
     }
+
+    public function test_downloaded_template_imports_cleanly_as_it_is(): void
+    {
+        $admin = $this->userWithRole(Role::ADMIN_INVENTORY);
+
+        $csv = $this->actingAs($admin)->get(route('admin.products.import.template'))->streamedContent();
+        $path = $this->csvFile($csv);
+
+        $result = $this->service()->import($path, $admin->id);
+
+        $this->assertSame(0, $result['failed_count']);
+        $this->assertSame(2, $result['created']);
+        $this->assertNotNull(Product::where('product_name', 'Sample Product 1')->first());
+    }
 }

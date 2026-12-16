@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ImportProductsJob;
+use App\Models\Category;
 use App\Services\ProductImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,12 +61,17 @@ class ProductImportController extends Controller
 
     public function template(): StreamedResponse
     {
-        return response()->streamDownload(function () {
+        // The example rows use categories that really exist, so the first upload of the template works as it is.
+        $categories = Category::where('is_active', true)->orderBy('id')->pluck('category_name');
+        $first = (string) ($categories->get(0) ?? 'Hand Bouquet');
+        $second = (string) ($categories->get(1) ?? $first);
+
+        return response()->streamDownload(function () use ($first, $second) {
             $out = fopen('php://output', 'w');
 
             fputcsv($out, ['product_name', 'category', 'price', 'stock', 'status', 'description', 'weight_gram'], ',', '"', '');
-            fputcsv($out, ['Red Rose Bouquet', 'Roses', 150000, 10, 'available', 'Twelve fresh red roses', 500], ',', '"', '');
-            fputcsv($out, ['White Tulip Bouquet', 'Tulips', 120000, 5, 'available', '', ''], ',', '"', '');
+            fputcsv($out, ['Sample Product 1', $first, 150000, 10, 'available', 'Example row: replace with your own product', 500], ',', '"', '');
+            fputcsv($out, ['Sample Product 2', $second, 120000, 5, 'available', '', ''], ',', '"', '');
 
             fclose($out);
         }, 'products-import-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
