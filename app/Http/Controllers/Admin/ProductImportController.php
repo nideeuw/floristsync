@@ -61,17 +61,21 @@ class ProductImportController extends Controller
 
     public function template(): StreamedResponse
     {
-        // The example rows use categories that really exist, so the first upload of the template works as it is.
-        $categories = Category::where('is_active', true)->orderBy('id')->pluck('category_name');
-        $first = (string) ($categories->get(0) ?? 'Hand Bouquet');
-        $second = (string) ($categories->get(1) ?? $first);
+        // One example row per real category, so uploading the template as it is works without any edit.
+        $categories = Category::where('is_active', true)->orderBy('id')->limit(5)->pluck('category_name')->all();
 
-        return response()->streamDownload(function () use ($first, $second) {
+        if ($categories === []) {
+            $categories = ['Hand Bouquet'];
+        }
+
+        return response()->streamDownload(function () use ($categories) {
             $out = fopen('php://output', 'w');
 
             fputcsv($out, ['product_name', 'category', 'price', 'stock', 'status', 'description', 'weight_gram'], ',', '"', '');
-            fputcsv($out, ['Sample Product 1', $first, 150000, 10, 'available', 'Example row: replace with your own product', 500], ',', '"', '');
-            fputcsv($out, ['Sample Product 2', $second, 120000, 5, 'available', '', ''], ',', '"', '');
+
+            foreach ($categories as $i => $category) {
+                fputcsv($out, ['Sample '.$category, $category, 150000 - ($i * 10000), 10, 'available', 'Example row: replace with your own product', 500], ',', '"', '');
+            }
 
             fclose($out);
         }, 'products-import-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

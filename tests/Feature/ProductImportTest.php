@@ -296,6 +296,6 @@ class ProductImportTest extends TestCase
 
         $this->assertSame(0, $result['failed_count']);
         $this->assertSame(2, $result['created']);
-        $this->assertNotNull(Product::where('product_name', 'Sample Product 1')->first());
+        $this->assertNotNull(Product::where('product_name', 'Sample Roses')->first());
     }
 }
