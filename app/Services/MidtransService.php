@@ -304,13 +304,24 @@ class MidtransService
 
     private function hasValidSignature(array $payload): bool
     {
-        $expected = hash('sha512',
-            ($payload['order_id'] ?? '')
+        $signed = ($payload['order_id'] ?? '')
             .($payload['status_code'] ?? '')
-            .($payload['gross_amount'] ?? '')
-            .config('services.midtrans.server_key')
-        );
+            .($payload['gross_amount'] ?? '');
+        $given = (string) ($payload['signature_key'] ?? '');
 
-        return hash_equals($expected, (string) ($payload['signature_key'] ?? ''));
+        // Midtrans signs with the Signature Secret Key, which is a different key from the Server Key.
+        // The Server Key stays accepted too, for accounts where both have the same value.
+        $secrets = array_filter([
+            config('services.midtrans.signature_secret'),
+            config('services.midtrans.server_key'),
+        ]);
+
+        foreach ($secrets as $secret) {
+            if (hash_equals(hash('sha512', $signed.$secret), $given)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

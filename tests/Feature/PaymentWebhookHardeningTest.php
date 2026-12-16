@@ -180,6 +180,31 @@ class PaymentWebhookHardeningTest extends TestCase
         ])->assertStatus(400);
     }
 
+    public function test_notification_signed_with_the_signature_secret_key_is_accepted(): void
+    {
+        $this->app->instance(MidtransService::class, new MidtransService());
+        config([
+            'services.midtrans.server_key' => 'test-server-key',
+            'services.midtrans.signature_secret' => 'test-signature-secret',
+        ]);
+
+        $orderId = 'FS-1-ABC';
+        $amount = '200000.00';
+        $body = fn (string $secret) => [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $amount,
+            'transaction_status' => 'settlement',
+            'signature_key' => hash('sha512', $orderId.'200'.$amount.$secret),
+        ];
+
+        // A good signature passes the check and then stops at the missing transaction_id (400), never a 403.
+        $this->postJson(self::URL, $body('test-signature-secret'))->assertStatus(400);
+        $this->postJson(self::URL, $body('test-server-key'))->assertStatus(400);
+
+        $this->postJson(self::URL, $body('some-other-key'))->assertStatus(403);
+    }
+
     public function test_midtrans_or_network_error_is_a_503_so_midtrans_retries(): void
     {
         $transaction = $this->createPendingOrder();
