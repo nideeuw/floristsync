@@ -10,7 +10,8 @@ RUN npm run build
 FROM php:8.3-apache
 
 RUN apt-get update && apt-get install -y \
-      git unzip libzip-dev libpq-dev libpng-dev \
+      git unzip libzip-dev libpq-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
  && docker-php-ext-install pdo_mysql pdo_pgsql zip gd bcmath opcache \
  && a2enmod rewrite deflate headers \
  && rm -rf /var/lib/apt/lists/*
